@@ -96,6 +96,7 @@ main>*{display:none!important}main>#print{display:block!important}}
 <div class="row"><label for="name">Food name</label><input id="name" style="width:60%;text-align:left"></div>
 <div class="row"><label for="amount" id="amountlabel">Servings eaten</label><input id="amount" type="number" min="0" step="any" inputmode="decimal" value="1" required></div>
 <p class="mute" id="basis"></p>
+<div id="peek" hidden></div>
 <div id="fields"></div>
 </form>
 </section>
@@ -171,6 +172,7 @@ function mealHead(m,add){
   const b=el('button','','Add'),r=el('div','row');
   b.type='button';b.setAttribute('aria-label','Add to '+m);
   b.onclick=()=>{const main=MAIN.includes(m);$('snack').value=main?'':m;if(main)$('meal').value=m;$('meal').disabled=!main;go('add')};
+  b.onclick=(pick=>()=>{setMode(true);pick()})(b.onclick);
   r.append(h,b);return r;
 }
 function meals(foods,removable,k){
@@ -363,9 +365,29 @@ ITEMS.forEach(([id,label,unit,sub])=>{
 });
 // grams: values are per 100 g and the amount box takes grams.
 let grams=false;
+// The Add buttons on each meal open a shorter page. The amount and macros show once a food is picked.
+let quick=false,picked=false;
+function layout(){
+  const show=!quick||picked;
+  $('amount').closest('.row').hidden=!show;$('basis').hidden=!show;$('fields').hidden=quick;
+  $('peek').hidden=!(quick&&picked);
+  if(!$('peek').hidden){
+    $('basis').textContent=$('basis').textContent.replace(' Empty boxes were not in the database.','');
+    const times=Number($('amount').value)/(grams?100:1)||0;
+    $('peek').replaceChildren(...[['cal','Calories',''],['protein','Protein',' g'],['carbs','Carbs',' g'],['fat','Fat',' g']].map(([id,label,unit])=>{
+      const t=$('f-'+id).value,r=el('div','row');
+      r.append(el('span','',label),el('strong','',t===''?'unknown':round(Number(t)*times)+unit));return r;
+    }));
+  }
+}
+function setMode(q){
+  if(q||quick){resetForm();$('results').replaceChildren();$('msg').textContent=''}
+  quick=q;layout();
+}
 function resetForm(){
-  $('form').reset();grams=false;$('meal').disabled=false;
+  picked=false;$('form').reset();grams=false;$('meal').disabled=false;
   $('amountlabel').textContent='Servings eaten';$('basis').textContent='Enter the amounts per serving, from the label. Leave a box empty if you do not know it.';
+  layout();
 }
 function fill(food){
   const meal=$('meal').value,snack=$('snack').value;
@@ -377,8 +399,10 @@ function fill(food){
   $('amount').value=grams?'':1;
   $('basis').textContent=food.basis+' Check against the label. Empty boxes were not in the database.';
   ITEMS.forEach(([id])=>{if(food.v[id]!=null)$('f-'+id).value=round(food.v[id])});
+  picked=true;layout();
   $('form').scrollIntoView({block:'start'});
 }
+$('amount').oninput=layout;
 $('snack').onchange=()=>$('meal').disabled=!!$('snack').value;
 $('form').onsubmit=e=>{
   e.preventDefault();
@@ -492,7 +516,7 @@ $('key').onchange=()=>{read();data.key=$('key').value.trim();save()};
 $('addwater').onclick=()=>{const n=Number($('water').value);if(n>0){change(dayKey(new Date()),d=>d.water.push(n));$('water').value=''}};
 $('undowater').onclick=()=>change(dayKey(new Date()),d=>d.water.pop());
 $('back').onclick=()=>go(tab==='add'?'today':'home');
-document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{if(b.dataset.go==='add')setMode(false);go(b.dataset.go)});
 const chosen=fn=>{
   const r=historyRange(),any=allKeys().some(k=>k>=r.from&&k<=r.to);
   $('pdfmsg').textContent=any?'':'Nothing logged in this range yet.';
