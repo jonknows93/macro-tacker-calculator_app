@@ -81,7 +81,7 @@ summary{cursor:pointer;font-weight:700}
 </form>
 </section>
 
-<button type="button" class="wide tab" data-go="progress" data-tab="home" style="margin:0">Progress</button>
+<button type="button" class="wide tab" data-go="progress" data-tab="home" style="margin:0">Comp progress graphs</button>
 <button type="button" class="wide" id="tomacros" data-tab="home" style="margin:.5rem 0 0">Macros progress graphs</button>
 <nav class="tabs" data-tab="home">
 <button type="button" class="tab" data-go="today">Today</button><button type="button" class="tab" data-go="week">Week</button><button type="button" class="tab" data-go="history">History</button>
@@ -219,7 +219,7 @@ function show(t){
   if(tab!=='home')stopScan();
   document.querySelectorAll('[data-tab]').forEach(x=>x.hidden=x.dataset.tab!==tab);
   $('back').hidden=tab==='home';
-  document.querySelector('h1').textContent={macros:'Macro progress graphs'}[tab]||'Daily Intake Log';
+  document.querySelector('h1').textContent={macros:'Macro progress graphs',progress:'Comp progress graphs'}[tab]||'Daily Intake Log';
   scrollTo(0,0);
 }
 // The address changes with the page, so the phone's own back button works too.
