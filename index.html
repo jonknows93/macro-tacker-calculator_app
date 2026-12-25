@@ -112,6 +112,8 @@ main>*{display:none!important}main>#print{display:block!important}}
 <h2>History</h2>
 <div class="two" style="grid-template-columns:repeat(3,1fr)"><button type="button" class="range" data-n="30" aria-pressed="true">30 days</button><button type="button" class="range" data-n="60" aria-pressed="false">60 days</button><button type="button" class="range" data-n="90" aria-pressed="false">90 days</button></div>
 <button type="button" class="wide range" data-n="0" aria-pressed="false" style="margin-top:.5rem">All history</button>
+<div class="two" style="margin-top:.5rem"><button type="button" id="hprint">Print</button><button type="button" id="hpdf">Download PDF</button></div>
+<div id="pdfmsg" class="mute" aria-live="polite"></div>
 <div id="history"></div>
 <div id="records"></div>
 </section>
@@ -226,7 +228,8 @@ function printGraph(title,points){
   points.forEach(p=>svg.append(make('circle',{cx:x(p[0]),cy:y(p[1]),r:1.6,fill:'#000'})));
   return [el('h3','',`${title}: low ${round(lo)}, high ${round(hi)}`),svg];
 }
-function printRecord({from,to}){
+const GRAPHS=[['weight','Weight'],['bf','Body fat %'],['cal','Calories'],['protein','Protein g'],['carbs','Carbs g'],['fat','Fat g']];
+function recordData({from,to}){
   const keys=allKeys().filter(k=>k>=from&&k<=to),unit=data.unit||'lb',LB=0.45359237;
   const rows=keys.map(k=>{
     const d=getDay(k),b=data.body[k],has=d.foods.length,sum=id=>has?round(total(d.foods,id).sum):null;
@@ -236,13 +239,58 @@ function printRecord({from,to}){
       bf:fats.length?round(fats.reduce((a,v)=>a+v,0)/fats.length):null};
   });
   const cols=[['cal','Calories'],['protein','Protein g'],['carbs','Carbs g'],['fat','Fat g'],['water','Water oz'],['weight','Weight '+unit],['bf','Body fat %']];
+  const titles=Object.fromEntries(cols),graphs=GRAPHS.map(([id])=>[id,titles[id],rows.filter(r=>r[id]!=null).map(r=>[r.k,r[id]])]).filter(g=>g[2].length);
+  return {rows,cols,graphs};
+}
+function printRecord(range){
+  const {from,to}=range,{rows,cols,graphs:found}=recordData(range);
   const table=el('table'),head=el('tr');
   ['Date',...cols.map(c=>c[1])].forEach(h=>head.append(el('th','',h)));
   table.append(head,...rows.map(r=>{const tr=el('tr');tr.append(el('td','',r.k),...cols.map(([id])=>el('td','',r[id]==null?'-':String(r[id]))));return tr}));
-  const graphs=[['weight','Weight '+unit],['bf','Body fat %'],['cal','Calories'],['protein','Protein g'],['carbs','Carbs g'],['fat','Fat g']]
-    .flatMap(([id,t])=>printGraph(t,rows.filter(r=>r[id]!=null).map(r=>[r.k,r[id]])));
+  const graphs=found.flatMap(([,t,points])=>printGraph(t,points));
   $('print').replaceChildren(el('h2','',`Record: ${longDate(dayDate(from))} to ${longDate(dayDate(to))}`),...graphs,table);
   window.print();
+}
+// ---- PDF download ----
+let pdfLibrary=null;
+function loadPdf(){
+  return pdfLibrary||(pdfLibrary=new Promise((ok,fail)=>{
+    const s=el('script');
+    s.src='https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js';
+    s.integrity='sha384-qovJwSBbRDPP5cEjCp8S0UP66wrvnjaa60XMOGzTNanrThcrGfXfnZkvgY8N1KT3';
+    s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{pdfLibrary=null;s.remove();fail()};
+    document.head.append(s);
+  }));
+}
+async function downloadPdf(range){
+  try{await loadPdf()}catch(e){$('pdfmsg').textContent='The PDF tool did not load. Check your connection.';return}
+  const {rows,cols,graphs}=recordData(range),doc=new window.jspdf.jsPDF({unit:'pt',format:'letter'});
+  const date=k=>dayDate(k).toLocaleDateString('en-US',{year:'numeric',month:'short',day:'numeric'});
+  let y=50;
+  const room=h=>{if(y+h>750){doc.addPage();y=50;return true}return false};
+  doc.setFontSize(14);doc.text(`Record: ${date(range.from)} to ${date(range.to)}`,40,y);y+=24;
+  for(const [,title,points] of graphs){
+    room(80);
+    const vals=points.map(p=>p[1]),lo=Math.min(...vals),hi=Math.max(...vals),t=k=>dayDate(k).getTime(),a=t(points[0][0]),b=t(points[points.length-1][0]);
+    const at=p=>[b===a?306:40+(t(p[0])-a)/(b-a)*532,hi===lo?y+32:y+56-(p[1]-lo)/(hi-lo)*44];
+    doc.setFontSize(10);doc.text(`${title}: low ${round(lo)}, high ${round(hi)}`,40,y);
+    points.forEach((p,i)=>{const [x1,y1]=at(p);doc.circle(x1,y1,1.5,'F');if(i){const [x0,y0]=at(points[i-1]);doc.line(x0,y0,x1,y1)}});
+    y+=74;
+  }
+  const x=i=>i?120+(i-1)*66:40;
+  const header=()=>{doc.setFontSize(9);doc.setFont(undefined,'bold');['Date',...cols.map(c=>c[1])].forEach((h,i)=>doc.text(h,x(i),y));doc.setFont(undefined,'normal');y+=16};
+  room(32);header();
+  for(const r of rows){
+    if(room(14))header();
+    [date(r.k),...cols.map(([id])=>r[id]==null?'-':String(r[id]))].forEach((v,i)=>doc.text(v,x(i),y));y+=14;
+  }
+  doc.save(`intake-record-${range.from}-to-${range.to}.pdf`);
+}
+// The days shown by the History log button that is selected.
+function historyRange(){
+  const n=new Date(),start=range?new Date(n.getFullYear(),n.getMonth(),n.getDate()-(range-1)):new Date(n.getFullYear(),n.getMonth()-6,n.getDate());
+  const from=dayKey(start);
+  return {from:from>data.start?from:data.start,to:dayKey(n)};
 }
 let sure=false;
 const button=(text,fn)=>{const b=el('button','wide',text);b.type='button';b.onclick=fn;return b};
@@ -264,7 +312,7 @@ function renderRecords(){
       button(sure?'Tap again to delete for good':'Delete it',()=>{if(!sure){sure=true;renderRecords();return}close(true)}),
       el('div','mute note','Deleting removes its food, water and body readings. This cannot be undone.'));
   }else box.replaceChildren();
-  $('records').replaceChildren(...(data.records.length?[el('h3','','Stored records'),...data.records.map(x=>button(`Print ${longDate(dayDate(x.from))} to ${longDate(dayDate(x.to))}`,()=>printRecord(x)))]:[]));
+  $('records').replaceChildren(...(data.records.length?[el('h3','','Stored records'),...data.records.flatMap(x=>{const two=el('div','two');two.style.marginTop='.5rem';two.append(button('Print',()=>printRecord(x)),button('Download PDF',()=>downloadPdf(x)));two.querySelectorAll('button').forEach(b=>b.style.marginTop='0');return [el('div','note',`${longDate(dayDate(x.from))} to ${longDate(dayDate(x.to))}`),two]})]:[]));
 }
 function renderHistory(){
   renderRecords();
@@ -435,6 +483,13 @@ $('addwater').onclick=()=>{const n=Number($('water').value);if(n>0){change(dayKe
 $('undowater').onclick=()=>change(dayKey(new Date()),d=>d.water.pop());
 $('back').onclick=()=>go('home');
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.go));
+const chosen=fn=>{
+  const r=historyRange(),any=allKeys().some(k=>k>=r.from&&k<=r.to);
+  $('pdfmsg').textContent=any?'':'Nothing logged in this range yet.';
+  if(any)fn(r);
+};
+$('hprint').onclick=()=>chosen(printRecord);
+$('hpdf').onclick=()=>chosen(downloadPdf);
 document.querySelectorAll('.range').forEach(b=>b.onclick=()=>{range=+b.dataset.n;renderHistory()});
 // Picks up a new date, and entries made in another tab.
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScan();else{read();render()}});
