@@ -561,7 +561,7 @@ const progressStore={
 };
 // ---- progress page ----
 (()=>{
-  let months=3,view='all',macro='all',span='w',example=false;
+  let months=3,view='all',macro='all',span='w',compOpen=false,macroOpen=false;
   const LB=0.45359237,R=n=>Math.round(n*10)/10;
   const card=$('progress');
   card.innerHTML=`<h2>Progress graph</h2>
@@ -655,28 +655,32 @@ const progressStore={
     const weeks={};
     for(const d of days){if(d.cal==null)continue;const t=new Date(time(d.k)),k=new Date(t-t.getUTCDay()*864e5).toISOString().slice(0,10);(weeks[k]=weeks[k]||[]).push(d.cal)}
     const real={protein:eat('protein'),carbs:eat('carbs'),dietfat:eat('fat'),weight:series(weight),fat:series(fat),cal:Object.keys(weeks).sort().map(k=>[k<first?first:k,weeks[k].reduce((a,v)=>a+v,0)/weeks[k].length])};
-    const from=example?sample(now):real;
+    const logged=progressStore.days(),has=ids=>logged.some(d=>ids.some(id=>d[id]>0));
+    // Until a page has real numbers, Trends shows made-up ones.
+    const compReal=keys.length>0||has(['cal']),macroReal=has(['protein','carbs','fat']),made=sample(now);
+    const from=compReal?real:made;
     card.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
     const graphBox=big([
       {id:'fat',name:'Body fat',unit:'%',color:'#c2437a',points:from.fat},
-      {id:'weight',name:'Weight',unit:example?'lb':unit,color:'#2a78d6',points:from.weight},
+      {id:'weight',name:'Weight',unit:compReal?unit:'lb',color:'#2a78d6',points:from.weight},
       {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal}],first,last,view,true);
-    const logged=progressStore.days(),has=ids=>logged.some(d=>ids.some(id=>d[id]>0));
-    // The hint goes away for good on a page once it has real numbers.
-    const withExample=(graphBox,real)=>{
-      const b=el('button','wide','Trends');b.type='button';b.onclick=()=>{example=!example;draw()};
-      return [...(real?[]:[el('div','mute','Show made-up examples: “Trends”')]),...(example?[el('div','mute','This is only an example. It will change once you start logging.')]:[]),b,graphBox];
+    // Trends opens the graphs, and folds them back into the button.
+    const withTrends=(graphBox,open,real,flip)=>{
+      const note=t=>el('div','mute',t),b=el('button','wide','Trends');
+      b.type='button';b.setAttribute('aria-pressed',String(open));b.onclick=()=>{flip();draw()};
+      return [...(real?[]:[note(open?'This is only an example. It will change once you start logging.':'Show made-up examples: “Trends”')]),b,...(open?[graphBox]:[])];
     };
-    $('combined').replaceChildren(...withExample(graphBox,keys.length>0||has(['cal'])));
+    card.querySelectorAll('[data-v]').forEach(x=>x.hidden=!compOpen);
+    $('combined').replaceChildren(...withTrends(graphBox,compOpen,compReal,()=>compOpen=!compOpen));
     page.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===macro)));
     page.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===span)));
     const mFirst=iso(span==='w'?new Date(now.getFullYear(),now.getMonth(),now.getDate()-6):new Date(now.getFullYear(),now.getMonth()-Number(span),now.getDate()));
     const mDays=progressStore.days().filter(d=>d.k>=mFirst&&d.k<=last).sort((a,b)=>a.k.localeCompare(b.k));
-    const mine=id=>example?from[id==='fat'?'dietfat':id].filter(p=>p[0]>=mFirst):mDays.filter(d=>d[id]!=null).map(d=>[d.k,d[id]]);
-    $('macrograph').replaceChildren(...withExample(big([
+    const mine=id=>!macroReal?made[id==='fat'?'dietfat':id].filter(p=>p[0]>=mFirst):mDays.filter(d=>d[id]!=null).map(d=>[d.k,d[id]]);
+    $('macrograph').replaceChildren(...withTrends(big([
       {id:'protein',name:'Protein',unit:'g',color:'#2a78d6',points:mine('protein')},
       {id:'carbs',name:'Carbs',unit:'g',color:'#eda100',points:mine('carbs')},
-      {id:'fat',name:'Fat',unit:'g',color:'#c2437a',points:mine('fat')}],mFirst,last,macro,false),has(['protein','carbs','fat'])));
+      {id:'fat',name:'Fat',unit:'g',color:'#c2437a',points:mine('fat')}],mFirst,last,macro,false),macroOpen,macroReal,()=>macroOpen=!macroOpen));
     $('readings').replaceChildren(...(keys.length?[...keys].reverse().map(k=>{
       const b=store.body[k],r=el('div','row'),x=el('button','','Remove');x.type='button';
       x.onclick=()=>{progressStore.change(s=>{delete s.body[k]});draw()};
