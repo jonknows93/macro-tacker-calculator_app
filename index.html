@@ -219,6 +219,7 @@ function show(t){
   if(tab!=='home')stopScan();
   document.querySelectorAll('[data-tab]').forEach(x=>x.hidden=x.dataset.tab!==tab);
   $('back').hidden=tab==='home';
+  document.querySelector('h1').textContent={macros:'Macro progress graphs'}[tab]||'Daily Intake Log';
   scrollTo(0,0);
 }
 // The address changes with the page, so the phone's own back button works too.
