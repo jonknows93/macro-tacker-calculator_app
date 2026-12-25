@@ -91,6 +91,7 @@ main>*{display:none!important}main>#print{display:block!important}}
 <div id="results"></div>
 <form id="form">
 <button class="wide">Add to today</button>
+<div id="skipnote" class="mute note" hidden>Tapping "Add to today" without picking a food logs a skipped meal.</div>
 <div class="row"><label for="meal">Meal</label><select id="meal" style="width:60%"><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select></div>
 <div class="row"><label for="snack">Snack/Time</label><select id="snack" style="width:60%"><option value="">No snacks</option><option>B4 breakfast snack</option><option>After breakfast snack</option><option>After lunch snack</option><option>After dinner snack</option></select></div>
 <div class="row"><label for="name">Food name</label><input id="name" style="width:60%;text-align:left"></div>
@@ -371,6 +372,7 @@ function layout(){
   const show=!quick||picked;
   $('amount').closest('.row').hidden=!show;$('basis').hidden=!show;$('fields').hidden=quick;
   $('peek').hidden=!(quick&&picked);
+  $('skipnote').hidden=!quick||picked;
   $('name').closest('.row').hidden=quick;
   if(!$('peek').hidden){
     $('basis').textContent=$('basis').textContent.replace(' Empty boxes were not in the database.','');
