@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Daily Intake Log</title>
+<title>Macro Log</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
 :root{--bg:#f6f6f4;--card:#fff;--ink:#191919;--mute:#5c5c5c;--line:#d8d8d4}
@@ -52,7 +52,7 @@ main>*{display:none!important}main>#print{display:block!important}}
 <main>
 <blockquote style="margin:.5rem 0;font-style:italic">No citizen has any right to be an amateur in physical training. It is a disgrace to grow old through sheer carelessness before seeing what you could become by developing your bodily strength and beauty to their highest limit.<cite class="mute" style="display:block;margin-top:.3rem">— Socrates in Xenophon’s Memorabilia, paraphrased from E. C. Marchant’s 1923 translation</cite></blockquote>
 <button type="button" class="wide" id="back" style="margin:0 0 1rem" hidden>← Back</button>
-<h1>Daily Intake Log</h1>
+<h1>Macro Log</h1>
 <div class="mute"><span id="date"></span>. Saved in this browser only.</div>
 <div id="warn" class="note" role="alert"></div>
 
@@ -337,7 +337,7 @@ function show(t){
   if(tab!=='home')stopScan();
   document.querySelectorAll('[data-tab]').forEach(x=>x.hidden=x.dataset.tab!==tab);
   $('back').hidden=tab==='home';
-  document.querySelector('h1').textContent={macros:'Macro progress graphs',progress:'Comp progress graphs',today:"Today's intake",week:'Weekly progress',history:'History log'}[tab]||'Daily Intake Log';
+  document.querySelector('h1').textContent={macros:'Macro progress graphs',progress:'Comp progress graphs',today:"Today's intake",week:'Weekly progress',history:'History log'}[tab]||'Macro Log';
   scrollTo(0,0);
 }
 // The address changes with the page, so the phone's own back button works too.
