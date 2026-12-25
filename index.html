@@ -98,6 +98,7 @@ main>*{display:none!important}main>#print{display:block!important}}
 <div class="row"><label for="amount" id="amountlabel">Servings eaten</label><input id="amount" type="number" min="0" step="any" inputmode="decimal" value="1" required></div>
 <p class="mute" id="basis"></p>
 <div id="peek" hidden></div>
+<div id="check" class="note" role="status" style="border:2px solid #eda100;border-radius:8px;padding:.6rem" hidden></div>
 <div id="fields"></div>
 </form>
 </section>
@@ -364,6 +365,27 @@ ITEMS.forEach(([id,label,unit,sub])=>{
   f.id=l.htmlFor='f-'+id;f.type='number';f.min=0;f.step='any';f.inputMode='decimal';
   r.append(l,f);$('fields').append(r);
 });
+// Protein and carbs are about 4 calories per gram, fat about 9.
+// Blank calories are worked out from all three. Typed calories are checked against them.
+function checkNumbers(e){
+  const box=$('f-cal'),[p,c,f]=['f-protein','f-carbs','f-fat'].map(i=>$(i).value===''?null:Number($(i).value));
+  const all=[p,c,f].every(v=>v!=null)&&!$('fields').hidden,sum=4*p+4*c+9*f;
+  if(e&&e.target===box&&e.type==='input')delete box.dataset.auto;
+  else if(box.value===''||box.dataset.auto){
+    box.value=all?Math.round(sum):'';
+    if(all)box.dataset.auto=1;else delete box.dataset.auto;
+  }
+  const cal=Number(box.value),off=all&&box.value!==''&&!box.dataset.auto&&Math.abs(sum-cal)>Math.max(20,cal*.2);
+  $('check').hidden=!off;
+  // Beside the calories box: an optional button that takes the calculated number instead.
+  const use=$('usecalc')||Object.assign(document.createElement('button'),{id:'usecalc',type:'button',onclick:()=>{box.value=use.dataset.sum;box.dataset.auto=1;checkNumbers()}});
+  if(!use.isConnected){box.before(use);use.style.marginLeft='auto';use.style.marginRight='.4rem'}
+  use.hidden=!off;use.dataset.sum=Math.round(sum);use.textContent=`Optional: use ${Math.round(sum)}`;
+  if(off)$('check').textContent=`Check your numbers: the protein, carbs and fat add up to about ${Math.round(sum)} calories, but you entered ${cal}.`;
+}
+$('form').addEventListener('input',checkNumbers);
+$('form').addEventListener('change',checkNumbers);
+$('form').addEventListener('reset',()=>{$('check').hidden=true;if($('usecalc'))$('usecalc').hidden=true;delete $('f-cal').dataset.auto});
 // grams: values are per 100 g and the amount box takes grams.
 let grams=false;
 // The Add buttons on each meal open a shorter page. The amount and macros show once a food is picked.
