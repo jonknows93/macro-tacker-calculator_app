@@ -661,11 +661,13 @@ const progressStore={
       {id:'fat',name:'Body fat',unit:'%',color:'#c2437a',points:from.fat},
       {id:'weight',name:'Weight',unit:example?'lb':unit,color:'#2a78d6',points:from.weight},
       {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal}],first,last,view,true);
-    const withExample=graphBox=>{
+    const logged=progressStore.days(),has=ids=>logged.some(d=>ids.some(id=>d[id]>0));
+    // The hint goes away for good on a page once it has real numbers.
+    const withExample=(graphBox,real)=>{
       const b=el('button','wide','Trends');b.type='button';b.onclick=()=>{example=!example;draw()};
-      return [...(example?[el('div','mute','This is only an example. It will change once you start logging.')]:[]),b,graphBox];
+      return [...(real?[]:[el('div','mute','Show made-up examples: “Trends”')]),...(example?[el('div','mute','This is only an example. It will change once you start logging.')]:[]),b,graphBox];
     };
-    $('combined').replaceChildren(...withExample(graphBox));
+    $('combined').replaceChildren(...withExample(graphBox,keys.length>0||has(['cal'])));
     page.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===macro)));
     page.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===span)));
     const mFirst=iso(span==='w'?new Date(now.getFullYear(),now.getMonth(),now.getDate()-6):new Date(now.getFullYear(),now.getMonth()-Number(span),now.getDate()));
@@ -674,7 +676,7 @@ const progressStore={
     $('macrograph').replaceChildren(...withExample(big([
       {id:'protein',name:'Protein',unit:'g',color:'#2a78d6',points:mine('protein')},
       {id:'carbs',name:'Carbs',unit:'g',color:'#eda100',points:mine('carbs')},
-      {id:'fat',name:'Fat',unit:'g',color:'#c2437a',points:mine('fat')}],mFirst,last,macro,false)));
+      {id:'fat',name:'Fat',unit:'g',color:'#c2437a',points:mine('fat')}],mFirst,last,macro,false),has(['protein','carbs','fat'])));
     $('readings').replaceChildren(...(keys.length?[...keys].reverse().map(k=>{
       const b=store.body[k],r=el('div','row'),x=el('button','','Remove');x.type='button';
       x.onclick=()=>{progressStore.change(s=>{delete s.body[k]});draw()};
