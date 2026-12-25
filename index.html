@@ -82,6 +82,7 @@ summary{cursor:pointer;font-weight:700}
 </section>
 
 <button type="button" class="wide tab" data-go="progress" data-tab="home" style="margin:0">Progress</button>
+<button type="button" class="wide" id="tomacros" data-tab="home" style="margin:.5rem 0 0">Macros progress graphs</button>
 <nav class="tabs" data-tab="home">
 <button type="button" class="tab" data-go="today">Today</button><button type="button" class="tab" data-go="week">Week</button><button type="button" class="tab" data-go="history">History</button>
 </nav>
@@ -360,7 +361,7 @@ $('key').onchange=()=>{read();data.key=$('key').value.trim();save()};
 
 $('addwater').onclick=()=>{const n=Number($('water').value);if(n>0){change(dayKey(new Date()),d=>d.water.push(n));$('water').value=''}};
 $('undowater').onclick=()=>change(dayKey(new Date()),d=>d.water.pop());
-$('back').onclick=()=>go(tab==='macros'?'progress':'home');
+$('back').onclick=()=>go('home');
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.go));
 document.querySelectorAll('.range').forEach(b=>b.onclick=()=>{range=+b.dataset.n;renderHistory()});
 // Picks up a new date, and entries made in another tab.
@@ -382,7 +383,6 @@ const progressStore={
 <div class="two" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-m="1">1 month</button><button type="button" data-m="3">3 months</button><button type="button" data-m="6">6 months</button></div>
 <div class="two views" style="margin-top:.5rem"><button type="button" data-v="all" style="grid-column:1/-1">All three graphs</button><button type="button" data-v="fat">Body fat %</button><button type="button" data-v="weight">Body weight</button><button type="button" data-v="cal" style="grid-column:1/-1">Weekly calories</button></div>
 <div id="combined"></div>
-<button type="button" class="wide" id="tomacros">Macros progress graphs</button>
 <h3>Body reading</h3>
 <div class="two"><button type="button" data-src="scale">Scale</button><button type="button" data-src="omron">Omron</button></div>
 <form id="bodyform" hidden>
