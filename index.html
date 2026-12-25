@@ -385,7 +385,7 @@ const progressStore={
 <div class="two"><button type="button" data-src="scale">Scale</button><button type="button" data-src="omron">Omron</button></div>
 <form id="bodyform" hidden>
 <div class="row"><label for="bdate">Date</label><input id="bdate" type="date" style="width:60%" required></div>
-<div class="row" data-for="scale"><label for="bw">Weight</label><span style="display:flex;gap:.4rem"><input id="bw" type="number" min="0" step="any" inputmode="decimal"><select id="bunit"><option>lb</option><option>kg</option></select></span></div>
+<div class="row" data-for="scale omron"><label for="bw">Weight</label><span style="display:flex;gap:.4rem"><input id="bw" type="number" min="0" step="any" inputmode="decimal"><select id="bunit"><option>lb</option><option>kg</option></select></span></div>
 <div class="row" data-for="scale"><label for="bf1">Scale body fat %</label><input id="bf1" type="number" min="0" max="100" step="any" inputmode="decimal"></div>
 <div class="row" data-for="omron" hidden><label for="bf2">Omron body fat %</label><input id="bf2" type="number" min="0" max="100" step="any" inputmode="decimal"></div>
 <button class="wide">Save reading</button>
@@ -511,7 +511,7 @@ const progressStore={
   function source(name){
     $('bodyform').hidden=!name;
     card.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.src===name)));
-    card.querySelectorAll('[data-for]').forEach(r=>{r.hidden=r.dataset.for!==name;if(r.hidden)r.querySelector('input').value=''});
+    card.querySelectorAll('[data-for]').forEach(r=>{r.hidden=!r.dataset.for.split(' ').includes(name);if(r.hidden)r.querySelector('input').value=''});
     $('bmsg').textContent='';
   }
   card.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>source(b.getAttribute('aria-pressed')==='true'?null:b.dataset.src));
