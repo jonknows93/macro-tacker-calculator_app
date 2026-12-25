@@ -655,7 +655,7 @@ const progressStore={
     const weeks={};
     for(const d of days){if(d.cal==null)continue;const t=new Date(time(d.k)),k=new Date(t-t.getUTCDay()*864e5).toISOString().slice(0,10);(weeks[k]=weeks[k]||[]).push(d.cal)}
     const real={protein:eat('protein'),carbs:eat('carbs'),dietfat:eat('fat'),weight:series(weight),fat:series(fat),cal:Object.keys(weeks).sort().map(k=>[k<first?first:k,weeks[k].reduce((a,v)=>a+v,0)/weeks[k].length])};
-    const logged=progressStore.days(),has=ids=>logged.some(d=>ids.some(id=>d[id]!=null));
+    const logged=progressStore.days(),has=ids=>logged.some(d=>ids.some(id=>d[id]>0));
     const compSample=!keys.length&&!has(['cal']),macroSample=!has(['protein','carbs','fat']),made=sample(now);
     const from=compSample?made:real;
     card.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
