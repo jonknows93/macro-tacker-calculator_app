@@ -74,7 +74,10 @@ main>*{display:none!important}main>#print{display:block!important}}
 </section>
 
 <section data-tab="today" hidden>
-<h2>Add food</h2>
+<button type="button" class="wide tab" data-go="add" style="margin:0">Type in your own food</button>
+</section>
+
+<section data-tab="add" hidden>
 <div class="two big"><button type="button" id="searchbtn">Search food</button><button type="button" id="scanbtn">Scan barcode</button></div>
 <div id="searchbox" hidden>
 <form id="searchform" class="note"><input id="q" aria-label="Food to search for" placeholder="Food name"><button class="wide">Search</button></form>
@@ -86,8 +89,7 @@ main>*{display:none!important}main>#print{display:block!important}}
 </div>
 <div id="msg" class="mute note" aria-live="polite"></div>
 <div id="results"></div>
-<button type="button" class="wide" id="type" aria-expanded="false">Type in your own food</button>
-<form id="form" hidden>
+<form id="form">
 <button class="wide">Add to today</button>
 <div class="row"><label for="meal">Meal</label><select id="meal" style="width:60%"><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select></div>
 <div class="row"><label for="snack">Snack/Time</label><select id="snack" style="width:60%"><option value="">No snacks</option><option>B4 breakfast snack</option><option>After breakfast snack</option><option>After lunch snack</option><option>After dinner snack</option></select></div>
@@ -162,11 +164,20 @@ function foodRow(f,removable,k){
   if(removable){const b=el('button','','Remove');b.type='button';b.onclick=()=>change(k,d=>{d.foods=d.foods.filter(x=>x.id!==f.id)});r.append(b)}
   return r;
 }
+// On the Today page each meal heading has its own Add button, which picks that meal.
+function mealHead(m,add){
+  const h=el('h3','',m);
+  if(!add)return h;
+  const b=el('button','','Add'),r=el('div','row');
+  b.type='button';b.setAttribute('aria-label','Add to '+m);
+  b.onclick=()=>{const main=MAIN.includes(m);$('snack').value=main?'':m;if(main)$('meal').value=m;$('meal').disabled=!main;go('add')};
+  r.append(h,b);return r;
+}
 function meals(foods,removable,k){
   return SLOTS.flatMap(m=>{
     const list=foods.filter(f=>f.m===m);
     if(!list.length&&!MAIN.includes(m))return [];
-    return [el('h3','',m),...(list.length?list.map(f=>foodRow(f,removable,k)):[el('div','mute','Nothing added.')])];
+    return [mealHead(m,removable),...(list.length?list.map(f=>foodRow(f,removable,k)):[el('div','mute','Nothing added.')])];
   });
 }
 function chart(foods){
@@ -333,11 +344,11 @@ function render(){
   renderToday(dayKey(now));renderWeek();renderHistory();
 }
 function show(t){
-  tab=['today','week','history','progress','macros'].includes(t)?t:'home';
-  if(tab!=='home')stopScan();
+  tab=['today','add','week','history','progress','macros'].includes(t)?t:'home';
+  if(tab!=='add')stopScan();
   document.querySelectorAll('[data-tab]').forEach(x=>x.hidden=x.dataset.tab!==tab);
   $('back').hidden=tab==='home';
-  document.querySelector('h1').textContent={macros:'Macro progress graphs',progress:'Comp progress graphs',today:"Today's intake",week:'Weekly progress',history:'History log'}[tab]||'Macro Log';
+  document.querySelector('h1').textContent={macros:'Macro progress graphs',progress:'Comp progress graphs',today:"Today's intake",add:'Add food',week:'Weekly progress',history:'History log'}[tab]||'Macro Log';
   scrollTo(0,0);
 }
 // The address changes with the page, so the phone's own back button works too.
@@ -352,22 +363,22 @@ ITEMS.forEach(([id,label,unit,sub])=>{
 });
 // grams: values are per 100 g and the amount box takes grams.
 let grams=false;
-function openForm(on){$('form').hidden=!on;$('type').setAttribute('aria-expanded',String(on))}
 function resetForm(){
   $('form').reset();grams=false;$('meal').disabled=false;
   $('amountlabel').textContent='Servings eaten';$('basis').textContent='Enter the amounts per serving, from the label. Leave a box empty if you do not know it.';
 }
 function fill(food){
+  const meal=$('meal').value,snack=$('snack').value;
   resetForm();
+  $('meal').value=meal;$('snack').value=snack;$('meal').disabled=!!snack;
   grams=food.grams;
   $('name').value=food.name;
   $('amountlabel').textContent=grams?'Grams eaten':'Servings eaten';
   $('amount').value=grams?'':1;
   $('basis').textContent=food.basis+' Check against the label. Empty boxes were not in the database.';
   ITEMS.forEach(([id])=>{if(food.v[id]!=null)$('f-'+id).value=round(food.v[id])});
-  openForm(true);$('form').scrollIntoView({block:'start'});
+  $('form').scrollIntoView({block:'start'});
 }
-$('type').onclick=()=>{const on=$('form').hidden;if(on)resetForm();openForm(on)};
 $('snack').onchange=()=>$('meal').disabled=!!$('snack').value;
 $('form').onsubmit=e=>{
   e.preventDefault();
@@ -377,7 +388,7 @@ $('form').onsubmit=e=>{
   ITEMS.forEach(([id])=>{const t=$('f-'+id).value;v[id]=t===''?null:Math.max(0,Number(t))});
   const food={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),m:$('snack').value||$('meal').value,n:$('name').value.trim()||'Food',s:grams?amount/100:amount,grams,v};
   change(dayKey(new Date()),d=>d.foods.push(food));
-  resetForm();openForm(false);$('results').replaceChildren();$('msg').textContent='Added '+food.n+'.';
+  resetForm();$('results').replaceChildren();$('msg').textContent='Added '+food.n+'.';
 };
 
 // ---- food databases ----
@@ -480,7 +491,7 @@ $('key').onchange=()=>{read();data.key=$('key').value.trim();save()};
 
 $('addwater').onclick=()=>{const n=Number($('water').value);if(n>0){change(dayKey(new Date()),d=>d.water.push(n));$('water').value=''}};
 $('undowater').onclick=()=>change(dayKey(new Date()),d=>d.water.pop());
-$('back').onclick=()=>go('home');
+$('back').onclick=()=>go(tab==='add'?'today':'home');
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.go));
 const chosen=fn=>{
   const r=historyRange(),any=allKeys().some(k=>k>=r.from&&k<=r.to);
