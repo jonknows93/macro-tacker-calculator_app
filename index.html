@@ -566,7 +566,7 @@ const progressStore={
   const card=$('progress');
   card.innerHTML=`<h2>Progress graph</h2>
 <div class="two" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-m="1">1 month</button><button type="button" data-m="3">3 months</button><button type="button" data-m="6">6 months</button></div>
-<div class="two views" style="margin-top:.5rem"><button type="button" data-v="all" style="grid-column:1/-1">All three graphs</button><button type="button" data-v="fat">Body fat %</button><button type="button" data-v="weight">Body weight</button><button type="button" data-v="cal" style="grid-column:1/-1">Weekly calories</button></div>
+<div class="two views" style="margin-top:.5rem"><button type="button" data-v="all" style="grid-column:1/-1">All three graphs</button><button type="button" data-v="fat">Body fat %</button><button type="button" data-v="weight">Body weight</button><button type="button" data-v="cal">Weekly calories</button><button type="button" data-v="smm">Skeletal muscle mass</button></div>
 <div id="combined"></div>
 <h3>Body reading</h3>
 <div class="two"><button type="button" data-src="scale">Scale</button><button type="button" data-src="omron">Omron</button></div>
@@ -637,7 +637,7 @@ const progressStore={
     const day=ago=>iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()-ago));
     const weekly=vals=>vals.map((v,i)=>[day(7*(vals.length-1-i)),v]);
     const daily=vals=>Array.from({length:92},(_,i)=>[day(91-i),vals[i%vals.length]]);
-    return {protein:daily([150,160,155,170,165,175,180,185]),carbs:daily([260,250,240,255,230,220,225,210]),dietfat:daily([80,78,75,82,72,70,73,68]),weight:weekly([200,199,197,198,196,194,193,192]),fat:weekly([30,29.8,29.5,29.6,29,28.4,28.2,27.9]),cal:weekly([2400,2300,2250,2350,2200,2150,2180,2100])};
+    return {protein:daily([150,160,155,170,165,175,180,185]),carbs:daily([260,250,240,255,230,220,225,210]),dietfat:daily([80,78,75,82,72,70,73,68]),smm:weekly([80,80.4,80.3,80.9,81.2,81.5,81.9,82.3]),weight:weekly([200,199,197,198,196,194,193,192]),fat:weekly([30,29.8,29.5,29.6,29,28.4,28.2,27.9]),cal:weekly([2400,2300,2250,2350,2200,2150,2180,2100])};
   }
   function draw(){
     const store=progressStore.get(),unit=store.unit||'lb',now=new Date();
@@ -648,19 +648,20 @@ const progressStore={
     const keys=Object.keys(store.body).sort(),shown=keys.filter(within);
     const weight=b=>b.w==null?null:b.unit===unit?b.w:unit==='kg'?b.w*LB:b.w/LB;
     const fat=b=>{const v=[b.f1,b.f2].filter(n=>n!=null);return v.length?v.reduce((a,n)=>a+n,0)/v.length:null};
+    const muscle=b=>b.smm==null?null:b.unit===unit?b.smm:unit==='kg'?b.smm*LB:b.smm/LB;
     const series=fn=>shown.map(k=>[k,fn(store.body[k])]).filter(p=>p[1]!=null);
     const days=progressStore.days().filter(d=>within(d.k)).sort((a,b)=>a.k.localeCompare(b.k));
     const eat=id=>days.filter(d=>d[id]!=null).map(d=>[d.k,d[id]]);
     // Average of the days that have food logged, per week starting Sunday.
     const weeks={};
     for(const d of days){if(d.cal==null)continue;const t=new Date(time(d.k)),k=new Date(t-t.getUTCDay()*864e5).toISOString().slice(0,10);(weeks[k]=weeks[k]||[]).push(d.cal)}
-    const real={protein:eat('protein'),carbs:eat('carbs'),dietfat:eat('fat'),weight:series(weight),fat:series(fat),cal:Object.keys(weeks).sort().map(k=>[k<first?first:k,weeks[k].reduce((a,v)=>a+v,0)/weeks[k].length])};
+    const real={protein:eat('protein'),carbs:eat('carbs'),dietfat:eat('fat'),weight:series(weight),smm:series(muscle),fat:series(fat),cal:Object.keys(weeks).sort().map(k=>[k<first?first:k,weeks[k].reduce((a,v)=>a+v,0)/weeks[k].length])};
     const logged=progressStore.days(),has=ids=>logged.some(d=>ids.some(id=>d[id]>0));
     // Until a page has real numbers, Trends shows made-up ones.
     const compReal=keys.length>0||has(['cal']),macroReal=has(['protein','carbs','fat']),made=sample(now);
     const from=compReal?real:made;
     card.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
-    const graphBox=big([
+    const graphBox=big(view==='smm'?[{id:'smm',name:'Skeletal muscle mass',unit:compReal?unit:'lb',color:'#008300',points:from.smm}]:[
       {id:'fat',name:'Body fat',unit:'%',color:'#c2437a',points:from.fat},
       {id:'weight',name:'Weight',unit:compReal?unit:'lb',color:'#2a78d6',points:from.weight},
       {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal}],first,last,view,true);
