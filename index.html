@@ -662,7 +662,7 @@ const progressStore={
       {id:'weight',name:'Weight',unit:example?'lb':unit,color:'#2a78d6',points:from.weight},
       {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal}],first,last,view,true);
     const withExample=graphBox=>{
-      const b=el('button','wide',example?'Trends':'Show made-up example');b.type='button';b.onclick=()=>{example=!example;draw()};
+      const b=el('button','wide','Trends');b.type='button';b.onclick=()=>{example=!example;draw()};
       return [...(example?[el('div','mute','This is only an example. It will change once you start logging.')]:[]),b,graphBox];
     };
     $('combined').replaceChildren(...withExample(graphBox));
