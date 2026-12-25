@@ -566,13 +566,14 @@ const progressStore={
   const card=$('progress');
   card.innerHTML=`<h2>Progress graph</h2>
 <div class="two" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-m="1">1 month</button><button type="button" data-m="3">3 months</button><button type="button" data-m="6">6 months</button></div>
-<div class="two views" style="margin-top:.5rem"><button type="button" data-v="all" style="grid-column:1/-1">All three graphs</button><button type="button" data-v="fat">Body fat %</button><button type="button" data-v="weight">Body weight</button><button type="button" data-v="cal">Weekly calories</button><button type="button" data-v="smm">Skeletal muscle mass</button></div>
+<div class="two views" style="margin-top:.5rem"><button type="button" data-v="all" style="grid-column:1/-1">All three graphs</button><button type="button" data-v="fat">Body fat %</button><button type="button" data-v="weight">Body weight</button><button type="button" data-v="cal">Weekly calories</button><button type="button" data-v="smm">Muscle mass</button></div>
 <div id="combined"></div>
 <h3>Body reading</h3>
 <div class="two"><button type="button" data-src="scale">Scale</button><button type="button" data-src="omron">Omron</button></div>
 <form id="bodyform" hidden>
 <div class="row"><label for="bdate">Date</label><input id="bdate" type="date" style="width:60%" required></div>
 <div class="row" data-for="scale omron"><label for="bw">Weight</label><span style="display:flex;gap:.4rem"><input id="bw" type="number" min="0" step="any" inputmode="decimal"><select id="bunit"><option>lb</option><option>kg</option></select></span></div>
+<div class="row" data-for="scale omron"><label for="bmm">Muscle mass</label><input id="bmm" type="number" min="0" step="any" inputmode="decimal"></div>
 <div class="row" data-for="scale"><label for="bf1">Scale body fat %</label><input id="bf1" type="number" min="0" max="100" step="any" inputmode="decimal"></div>
 <div class="row" data-for="omron" hidden><label for="bf2">Omron body fat %</label><input id="bf2" type="number" min="0" max="100" step="any" inputmode="decimal"></div>
 <button class="wide">Save reading</button>
@@ -661,7 +662,7 @@ const progressStore={
     const compReal=keys.length>0||has(['cal']),macroReal=has(['protein','carbs','fat']),made=sample(now);
     const from=compReal?real:made;
     card.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
-    const graphBox=big(view==='smm'?[{id:'smm',name:'Skeletal muscle mass',unit:compReal?unit:'lb',color:'#008300',points:from.smm}]:[
+    const graphBox=big(view==='smm'?[{id:'smm',name:'Muscle mass',unit:compReal?unit:'lb',color:'#008300',points:from.smm}]:[
       {id:'fat',name:'Body fat',unit:'%',color:'#c2437a',points:from.fat},
       {id:'weight',name:'Weight',unit:compReal?unit:'lb',color:'#2a78d6',points:from.weight},
       {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal}],first,last,view,true);
@@ -685,7 +686,7 @@ const progressStore={
     $('readings').replaceChildren(...(keys.length?[...keys].reverse().map(k=>{
       const b=store.body[k],r=el('div','row'),x=el('button','','Remove');x.type='button';
       x.onclick=()=>{progressStore.change(s=>{delete s.body[k]});draw()};
-      r.append(el('span','',[short(k),weight(b)!=null?R(weight(b))+' '+unit:'',fat(b)!=null?R(fat(b))+'% fat':''].filter(Boolean).join(', ')),x);
+      r.append(el('span','',[short(k),weight(b)!=null?R(weight(b))+' '+unit:'',muscle(b)!=null?R(muscle(b))+' '+unit+' muscle':'',fat(b)!=null?R(fat(b))+'% fat':''].filter(Boolean).join(', ')),x);
       return r;
     }):[el('div','mute','None yet.')]));
   }
@@ -706,12 +707,15 @@ const progressStore={
   $('bunit').onchange=()=>{progressStore.change(s=>{s.unit=$('bunit').value});draw()};
   $('bodyform').onsubmit=e=>{
     e.preventDefault();
-    const val=id=>$(id).value===''?null:Number($(id).value),k=$('bdate').value,w=val('bw'),f1=val('bf1'),f2=val('bf2');
-    if(w==null&&f1==null&&f2==null){$('bmsg').textContent='Enter at least one number.';return}
+    const val=id=>$(id).value===''?null:Number($(id).value),k=$('bdate').value,w=val('bw'),f1=val('bf1'),f2=val('bf2'),mm=val('bmm');
+    if(w==null&&mm==null&&f1==null&&f2==null){$('bmsg').textContent='Enter at least one number.';return}
     // A second save on the same date keeps the boxes left empty this time.
-    progressStore.change(s=>{const old=s.body[k]||{},b={w:old.w??null,unit:old.unit||$('bunit').value,f1:old.f1??null,f2:old.f2??null};
-      if(w!=null){b.w=w;b.unit=$('bunit').value}if(f1!=null)b.f1=f1;if(f2!=null)b.f2=f2;s.body[k]=b});
-    $('bw').value=$('bf1').value=$('bf2').value='';$('bmsg').textContent='Saved.';draw();
+    progressStore.change(s=>{const old=s.body[k]||{},b={w:old.w??null,smm:old.smm??null,unit:old.unit||$('bunit').value,f1:old.f1??null,f2:old.f2??null};
+      // Weight and muscle mass share one unit, so earlier values are converted if it changes.
+      const unit=$('bunit').value;
+      if((w!=null||mm!=null)&&b.unit!==unit){for(const id of ['w','smm'])if(b[id]!=null)b[id]=unit==='kg'?b[id]*LB:b[id]/LB;b.unit=unit}
+      if(w!=null)b.w=w;if(mm!=null)b.smm=mm;if(f1!=null)b.f1=f1;if(f2!=null)b.f2=f2;s.body[k]=b});
+    $('bw').value=$('bmm').value=$('bf1').value=$('bf2').value='';$('bmsg').textContent='Saved.';draw();
   };
   $('bdate').value=iso(new Date());
   document.querySelector('[data-go="progress"]').addEventListener('click',draw);
