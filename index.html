@@ -199,8 +199,8 @@ function renderWeek(){
 }
 function renderHistory(){
   document.querySelectorAll('.range').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===range)));
-  const now=new Date(),first=dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-(range-1)));
-  const keys=Object.keys(data.days).filter(k=>(data.days[k].foods.length||data.days[k].water.length)&&(!range||k>=first)).sort().reverse();
+  const now=new Date(),first=dayKey(range?new Date(now.getFullYear(),now.getMonth(),now.getDate()-(range-1)):new Date(now.getFullYear(),now.getMonth()-6,now.getDate()));
+  const keys=Object.keys(data.days).filter(k=>(data.days[k].foods.length||data.days[k].water.length)&&k>=first).sort().reverse();
   const opened=new Set([...$('history').querySelectorAll('details[open]')].map(x=>x.dataset.k));
   if(!keys.length){$('history').replaceChildren(el('div','mute note','Nothing logged yet.'));return}
   $('history').replaceChildren(...keys.map(k=>{
