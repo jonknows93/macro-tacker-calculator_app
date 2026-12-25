@@ -566,7 +566,7 @@ const progressStore={
   const card=$('progress');
   card.innerHTML=`<h2>Progress graph</h2>
 <div class="two" style="grid-template-columns:repeat(3,1fr)"><button type="button" data-m="1">1 month</button><button type="button" data-m="3">3 months</button><button type="button" data-m="6">6 months</button></div>
-<div class="two views" style="margin-top:.5rem"><button type="button" data-v="all" style="grid-column:1/-1">All three graphs</button><button type="button" data-v="fat">Body fat %</button><button type="button" data-v="weight">Body weight</button><button type="button" data-v="cal">Weekly calories</button><button type="button" data-v="smm">Muscle mass</button></div>
+<div class="two views" style="margin-top:.5rem"><button type="button" data-v="all" style="grid-column:1/-1">All four graphs</button><button type="button" data-v="fat">Body fat %</button><button type="button" data-v="weight">Body weight</button><button type="button" data-v="cal">Weekly calories</button><button type="button" data-v="smm">Muscle mass</button></div>
 <div id="combined"></div>
 <h3>Body reading</h3>
 <div class="two"><button type="button" data-src="scale">Scale</button><button type="button" data-src="omron">Omron</button></div>
@@ -662,10 +662,11 @@ const progressStore={
     const compReal=keys.length>0||has(['cal']),macroReal=has(['protein','carbs','fat']),made=sample(now);
     const from=compReal?real:made;
     card.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
-    const graphBox=big(view==='smm'?[{id:'smm',name:'Muscle mass',unit:compReal?unit:'lb',color:'#008300',points:from.smm}]:[
+    const graphBox=big([
       {id:'fat',name:'Body fat',unit:'%',color:'#c2437a',points:from.fat},
       {id:'weight',name:'Weight',unit:compReal?unit:'lb',color:'#2a78d6',points:from.weight},
-      {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal}],first,last,view,true);
+      {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal},
+      {id:'smm',name:'Muscle mass',unit:compReal?unit:'lb',color:'#008300',points:from.smm}],first,last,view,true);
     // Trends opens the graphs, and folds them back into the button.
     const withTrends=(graphBox,open,real,flip)=>{
       const note=t=>el('div','mute',t),b=el('button','wide','Trends');
