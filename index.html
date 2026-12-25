@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily Intake Log</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--ink:#191919;--mute:#5c5c5c;--line:#d8d8d4}
+@media(prefers-color-scheme:dark){:root{--bg:#151515;--card:#202020;--ink:#f2f2f2;--mute:#b5b5b5;--line:#3a3a3a}}
+:root[data-theme=dark]{--bg:#151515;--card:#202020;--ink:#f2f2f2;--mute:#b5b5b5;--line:#3a3a3a}
+:root[data-theme=light]{--bg:#f6f6f4;--card:#fff;--ink:#191919;--mute:#5c5c5c;--line:#d8d8d4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:0 auto;padding:1rem}
+h1{font-size:1.5rem;margin:.5rem 0}
+h2{font-size:1.05rem;margin:0 0 .6rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem;margin-bottom:1rem}
+select,input{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:.45rem;width:100%}
+h3{font-size:1rem;margin:.9rem 0 .2rem}
+.pie{width:11rem;height:11rem;border-radius:50%;margin:.6rem auto;background:var(--line)}
+.dot{display:inline-block;width:.8rem;height:.8rem;border-radius:50%;margin-right:.4rem}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 7.5rem;gap:.8rem;align-items:start}
+.water{border-left:1px solid var(--line);padding-left:.8rem}
+.water strong{display:block;font-size:1.5rem}
+.water input,.water button{width:100%;margin-top:.4rem}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:.2rem}
+.days button{padding:.4rem 0;font-size:.85rem;line-height:1.2}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem;margin:.8rem 0}
+[hidden]{display:none!important}
+.big button{padding:1.6rem .4rem;font-size:1.15rem;font-weight:700}
+button{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:8px;padding:.6rem;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+button:disabled{opacity:.45;cursor:default}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:.3rem 0;border-bottom:1px solid var(--line)}
+.row.sub{padding-left:1.2rem}
+.row input{width:6rem;text-align:right}
+.wide{width:100%;margin-top:.8rem}
+.mute{color:var(--mute);font-size:.9rem}
+.note{margin:.4rem 0}
+.result{display:block;width:100%;text-align:left;margin-top:.4rem}
+details{border-bottom:1px solid var(--line);padding:.5rem 0}
+summary{cursor:pointer;font-weight:700}
+#reader{margin-top:.6rem}
+</style>
+</head>
+<body>
+<main>
+<blockquote style="margin:.5rem 0;font-style:italic">No citizen has any right to be an amateur in physical training. It is a disgrace to grow old through sheer carelessness before seeing what you could become by developing your bodily strength and beauty to their highest limit.<cite class="mute" style="display:block;margin-top:.3rem">— Socrates in Xenophon’s Memorabilia, paraphrased from E. C. Marchant’s 1923 translation</cite></blockquote>
+<h1>Daily Intake Log</h1>
+<div class="mute"><span id="date"></span>. Saved in this browser only.</div>
+<div id="warn" class="note" role="alert"></div>
+
+<section data-tab="home">
+<h2>Today's totals</h2>
+<div id="totals"></div>
+</section>
+
+<section data-tab="today" hidden>
+<h2>Add food</h2>
+<div class="two big"><button type="button" id="searchbtn">Search food</button><button type="button" id="scanbtn">Scan barcode</button></div>
+<div id="searchbox" hidden>
+<form id="searchform" class="note"><input id="q" aria-label="Food to search for" placeholder="Food name"><button class="wide">Search</button></form>
+<details><summary>USDA key</summary><p class="mute">Search uses USDA FoodData Central. Without your own free key it uses a shared demo key, which runs out quickly. <a href="https://fdc.nal.usda.gov/api-key-signup" target="_blank" rel="noopener">Get a key</a>. It stays in this browser.</p><input id="key" aria-label="USDA key" autocomplete="off"></details>
+</div>
+<div id="scanbox" hidden>
+<div id="reader"></div>
+<form id="codeform" class="note"><input id="code" inputmode="numeric" aria-label="Barcode number" placeholder="Or type the barcode number"><button class="wide">Look up</button></form>
+</div>
+<div id="msg" class="mute note" aria-live="polite"></div>
+<div id="results"></div>
+<button type="button" class="wide" id="type" aria-expanded="false">Type in your own food</button>
+<form id="form" hidden>
+<div class="row"><label for="meal">Meal</label><select id="meal" style="width:60%"><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select></div>
+<div class="row"><label for="snack">Snack/Time</label><select id="snack" style="width:60%"><option value="">No snacks</option><option>B4 breakfast snack</option><option>After breakfast snack</option><option>After lunch snack</option><option>After dinner snack</option></select></div>
+<div class="row"><label for="name">Food name</label><input id="name" style="width:60%;text-align:left"></div>
+<div class="row"><label for="amount" id="amountlabel">Servings eaten</label><input id="amount" type="number" min="0" step="any" inputmode="decimal" value="1" required></div>
+<p class="mute" id="basis"></p>
+<div id="fields"></div>
+<button class="wide">Add to today</button>
+</form>
+</section>
+
+<button type="button" class="wide tab" data-go="progress" data-tab="home" style="margin:0">Progress</button>
+<nav class="tabs" data-tab="home">
+<button type="button" class="tab" data-go="today">Today</button><button type="button" class="tab" data-go="week">Week</button><button type="button" class="tab" data-go="history">History</button>
+</nav>
+
+<button type="button" class="wide" id="back" style="margin:0 0 1rem" hidden>← Back</button>
+<section data-tab="today">
+<h2>Eaten today</h2>
+<div class="side"><div id="list"></div>
+<div class="water"><h3 style="margin-top:0">Water</h3><div><strong id="wtotal" style="display:inline">0</strong> oz</div><input id="water" type="number" min="0" step="any" inputmode="decimal" aria-label="Water in ounces" placeholder="oz"><button type="button" id="addwater">Add water</button><button type="button" id="undowater">Undo</button></div></div>
+</section>
+
+<section data-tab="progress" id="progress" hidden></section>
+
+<section data-tab="week" hidden>
+<h2>Eaten this week</h2>
+<div class="days" id="days"></div>
+<div id="day"></div>
+</section>
+
+<section data-tab="history" hidden>
+<h2>History</h2>
+<div class="two"><button type="button" class="range" data-n="30">Last 30 days</button><button type="button" class="range" data-n="0">All history</button></div>
+<div id="history"></div>
+</section>
+</main>
+<script>
+const $=i=>document.getElementById(i),KEY='intake-log';
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+// id, label, unit, indented
+const ITEMS=[['cal','Calories',''],['fat','Total fat','g'],['sodium','Sodium','mg'],['carbs','Total carbohydrate','g'],['fiber','Dietary fiber','g',1],['sugars','Total sugars','g',1],['protein','Protein','g'],['potassium','Potassium','mg']];
+const MAIN=['Breakfast','Lunch','Dinner'];
+const SLOTS=['B4 breakfast snack','Breakfast','After breakfast snack','Lunch','After lunch snack','Dinner','After dinner snack'];
+const round=n=>Math.round(n*10)/10;
+const dayKey=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+const dayDate=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const longDate=d=>d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+let data={days:{},key:'',body:{},unit:'lb'},tab='home',range=30,openDay=null,more=false;
+function read(){
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s)data={days:s.days||{},key:s.key||'',body:s.body||{},unit:s.unit||'lb'}}
+  catch(e){$('warn').textContent='Saved data could not be read in this browser.'}
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(data));$('warn').textContent=''}
+  catch(e){$('warn').textContent='This browser is not saving. Entries will be lost when you close the page.'}
+}
+const getDay=k=>data.days[k]||{foods:[],water:[]};
+// Re-read before every change so a second open tab does not overwrite entries.
+function change(k,fn){read();const d=data.days[k]||(data.days[k]={foods:[],water:[]});fn(d);save();render()}
+const waterOf=d=>round(d.water.reduce((a,v)=>a+v,0));
+
+function total(foods,id){
+  let sum=0,missing=false;
+  foods.forEach(f=>{if(f.v[id]==null)missing=true;else sum+=f.v[id]*f.s});
+  return {sum,missing};
+}
+function row(label,value,sub){const r=el('div','row'+(sub?' sub':''));r.append(el('span','',label),el('strong','',value));return r}
+function nutrientRow(foods,[id,label,unit,sub]){
+  const t=total(foods,id);
+  return row(label,`${round(t.sum)} ${unit}${t.missing?' *':''}`.trim(),sub);
+}
+const missingNote=foods=>ITEMS.some(i=>total(foods,i[0]).missing)?[el('div','mute','* At least one food had no value for this, so the true total may be higher.')]:[];
+
+function foodRow(f,removable,k){
+  const r=el('div','row');
+  r.append(el('span','',f.grams?`${f.n}, ${round(f.s*100)} g`:`${f.n} × ${f.s}`));
+  if(removable){const b=el('button','','Remove');b.type='button';b.onclick=()=>change(k,d=>{d.foods=d.foods.filter(x=>x.id!==f.id)});r.append(b)}
+  return r;
+}
+function meals(foods,removable,k){
+  return SLOTS.flatMap(m=>{
+    const list=foods.filter(f=>f.m===m);
+    if(!list.length&&!MAIN.includes(m))return [];
+    return [el('h3','',m),...(list.length?list.map(f=>foodRow(f,removable,k)):[el('div','mute','Nothing added.')])];
+  });
+}
+function chart(foods){
+  const parts=[['Protein','protein',4,'#2a78d6'],['Carbs','carbs',4,'#eda100'],['Fat','fat',9,'#c2437a']].map(([n,id,per,c])=>({n,c,cal:total(foods,id).sum*per}));
+  const sum=parts.reduce((a,p)=>a+p.cal,0);
+  if(!sum)return [];
+  let at=0;
+  const pie=el('div','pie');pie.setAttribute('role','img');pie.setAttribute('aria-label','Macro pie chart');
+  pie.style.background='conic-gradient('+parts.map(p=>`${p.c} ${at}% ${at+=p.cal/sum*100}%`).join(',')+')';
+  return [pie,...parts.map(p=>{const r=row(p.n,Math.round(p.cal/sum*100)+'%'),d=el('span','dot');d.style.background=p.c;r.firstChild.prepend(d);return r})];
+}
+
+function renderToday(k){
+  const d=getDay(k),pick=(id,label)=>{const i=ITEMS.find(x=>x[0]===id);return nutrientRow(d.foods,[id,label,i[2]])};
+  const b=el('button','wide',more?'Less':'More');b.type='button';b.setAttribute('aria-expanded',String(more));
+  b.onclick=()=>{more=!more;render()};
+  const rest=ITEMS.filter(i=>!['cal','protein','carbs','fat'].includes(i[0]));
+  $('totals').replaceChildren(pick('cal','Calories'),pick('protein','Protein'),pick('carbs','Carbs'),pick('fat','Fat'),row('Water',waterOf(d)+' oz'),
+    ...(more?rest.map(i=>nutrientRow(d.foods,i)):[]),...missingNote(d.foods),b);
+  $('list').replaceChildren(...meals(d.foods,true,k));
+  $('wtotal').textContent=waterOf(d);
+  $('undowater').disabled=!d.water.length;
+}
+// Sunday to Saturday.
+function renderWeek(){
+  const now=new Date();
+  const days=[0,1,2,3,4,5,6].map(i=>new Date(now.getFullYear(),now.getMonth(),now.getDate()-now.getDay()+i));
+  $('days').replaceChildren(...days.map(d=>{
+    const k=dayKey(d),b=el('button','',d.toLocaleDateString(undefined,{weekday:'short'}));
+    b.type='button';b.append(el('br'),String(d.getDate()));
+    b.setAttribute('aria-pressed',String(openDay===k));b.setAttribute('aria-expanded',String(openDay===k));
+    b.onclick=()=>{openDay=openDay===k?null:k;renderWeek()};
+    return b;
+  }));
+  if(!openDay){$('day').replaceChildren();return}
+  const d=getDay(openDay);
+  $('day').replaceChildren(...meals(d.foods,false),row('Water',waterOf(d)+' oz'));
+}
+function renderHistory(){
+  document.querySelectorAll('.range').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===range)));
+  const now=new Date(),first=dayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()-29));
+  const keys=Object.keys(data.days).filter(k=>(data.days[k].foods.length||data.days[k].water.length)&&(!range||k>=first)).sort().reverse();
+  const opened=new Set([...$('history').querySelectorAll('details[open]')].map(x=>x.dataset.k));
+  if(!keys.length){$('history').replaceChildren(el('div','mute note','Nothing logged yet.'));return}
+  $('history').replaceChildren(...keys.map(k=>{
+    const d=data.days[k],x=el('details');x.dataset.k=k;x.open=opened.has(k);
+    x.append(el('summary','',`${longDate(dayDate(k))}: ${Math.round(total(d.foods,'cal').sum)} calories`),
+      ...ITEMS.map(i=>nutrientRow(d.foods,i)),row('Water',waterOf(d)+' oz'),...missingNote(d.foods),...chart(d.foods),...meals(d.foods,false));
+    return x;
+  }));
+}
+function render(){
+  const now=new Date();
+  $('date').textContent=longDate(now);
+  renderToday(dayKey(now));renderWeek();renderHistory();
+}
+function show(t){
+  tab=['today','week','history','progress'].includes(t)?t:'home';
+  if(tab!=='home')stopScan();
+  document.querySelectorAll('[data-tab]').forEach(x=>x.hidden=x.dataset.tab!==tab);
+  $('back').hidden=tab==='home';
+  scrollTo(0,0);
+}
+// The address changes with the page, so the phone's own back button works too.
+function go(t){location.hash=t;show(t)}
+window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+// ---- entry form ----
+ITEMS.forEach(([id,label,unit,sub])=>{
+  const r=el('div','row'+(sub?' sub':'')),l=el('label','',unit?`${label} (${unit})`:label),f=el('input');
+  f.id=l.htmlFor='f-'+id;f.type='number';f.min=0;f.step='any';f.inputMode='decimal';
+  r.append(l,f);$('fields').append(r);
+});
+// grams: values are per 100 g and the amount box takes grams.
+let grams=false;
+function openForm(on){$('form').hidden=!on;$('type').setAttribute('aria-expanded',String(on))}
+function resetForm(){
+  $('form').reset();grams=false;$('meal').disabled=false;
+  $('amountlabel').textContent='Servings eaten';$('basis').textContent='Enter the amounts per serving, from the label. Leave a box empty if you do not know it.';
+}
+function fill(food){
+  resetForm();
+  grams=food.grams;
+  $('name').value=food.name;
+  $('amountlabel').textContent=grams?'Grams eaten':'Servings eaten';
+  $('amount').value=grams?'':1;
+  $('basis').textContent=food.basis+' Check against the label. Empty boxes were not in the database.';
+  ITEMS.forEach(([id])=>{if(food.v[id]!=null)$('f-'+id).value=round(food.v[id])});
+  openForm(true);$('form').scrollIntoView({block:'start'});
+}
+$('type').onclick=()=>{const on=$('form').hidden;if(on)resetForm();openForm(on)};
+$('snack').onchange=()=>$('meal').disabled=!!$('snack').value;
+$('form').onsubmit=e=>{
+  e.preventDefault();
+  const amount=Number($('amount').value);
+  if(!(amount>0)){$('basis').textContent='Enter how much you ate.';$('amount').focus();return}
+  const v={};
+  ITEMS.forEach(([id])=>{const t=$('f-'+id).value;v[id]=t===''?null:Math.max(0,Number(t))});
+  const food={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),m:$('snack').value||$('meal').value,n:$('name').value.trim()||'Food',s:grams?amount/100:amount,grams,v};
+  change(dayKey(new Date()),d=>d.foods.push(food));
+  resetForm();openForm(false);$('results').replaceChildren();$('msg').textContent='Added '+food.n+'.';
+};
+
+// ---- food databases ----
+const num=v=>v===''||v==null||!isFinite(Number(v))?null:Number(v);
+// USDA search results give nutrients per 100 g.
+function fromUsda(f){
+  const get=(...codes)=>{for(const c of codes){const n=(f.foodNutrients||[]).find(x=>String(x.nutrientNumber)===c);if(n&&num(n.value)!=null)return num(n.value)}return null};
+  const per100={cal:get('208','958','957'),fat:get('204'),sodium:get('307'),carbs:get('205'),fiber:get('291'),sugars:get('269','269.3'),protein:get('203'),potassium:get('306')};
+  const size=num(f.servingSize),unit=String(f.servingSizeUnit||'').toLowerCase();
+  const name=[f.description,f.brandName||f.brandOwner].filter(Boolean).join(', ');
+  if(size>0&&['g','grm','ml','mlt'].includes(unit)){
+    const u=unit[0]==='m'?'ml':'g',v={};
+    for(const k in per100)v[k]=per100[k]==null?null:per100[k]*size/100;
+    return {name,v,grams:false,basis:`Per serving: ${f.householdServingFullText?f.householdServingFullText+', ':''}${round(size)} ${u}.`};
+  }
+  return {name,v:per100,grams:true,basis:'Per 100 g.'};
+}
+// Open Food Facts stores sodium and potassium in grams.
+function fromOff(p){
+  const n=p.nutriments||{},serving=num(n['energy-kcal_serving'])!=null,s=serving?'_serving':'_100g';
+  const g=k=>num(n[k+s]),mg=k=>g(k)==null?null:g(k)*1000;
+  return {name:[p.product_name,p.brands].filter(Boolean).join(', ')||'Scanned food',grams:!serving,
+    basis:serving?`Per serving${p.serving_size?': '+p.serving_size:''}.`:'Per 100 g.',
+    v:{cal:g('energy-kcal'),fat:g('fat'),sodium:mg('sodium'),carbs:g('carbohydrates'),fiber:g('fiber'),sugars:g('sugars'),protein:g('proteins'),potassium:mg('potassium')}};
+}
+let asked=0;
+async function search(q){
+  const mine=++asked;
+  $('msg').textContent='Searching…';$('results').replaceChildren();
+  try{
+    const res=await fetch('https://api.nal.usda.gov/fdc/v1/foods/search?'+new URLSearchParams({api_key:data.key||'DEMO_KEY',query:q,pageSize:'15'}));
+    if(mine!==asked)return;
+    if(res.status===429){$('msg').textContent='USDA limit reached. Add your own key under "USDA key", or try again later.';return}
+    if(res.status===403){$('msg').textContent='USDA did not accept the key.';return}
+    if(!res.ok)throw new Error(res.status);
+    const foods=(await res.json()).foods||[];
+    if(mine!==asked)return;
+    $('msg').textContent=foods.length?'Tap a food:':'Nothing found. You can type it in.';
+    $('results').replaceChildren(...foods.map(f=>{
+      const food=fromUsda(f),b=el('button','result',food.name);
+      b.type='button';b.onclick=()=>{$('results').replaceChildren();$('msg').textContent='';fill(food)};
+      return b;
+    }));
+  }catch(e){if(mine===asked)$('msg').textContent='Search failed. Check your connection, or type the food in.'}
+}
+async function lookup(code){
+  const mine=++asked;
+  code=code.replace(/\D/g,'');
+  if(!code){$('msg').textContent='Enter the numbers under the barcode.';return}
+  $('msg').textContent='Looking up '+code+'…';$('results').replaceChildren();
+  try{
+    const res=await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,brands,serving_size,nutriments`);
+    if(mine!==asked)return;
+    if(!res.ok&&res.status!==404)throw new Error(res.status);
+    const body=await res.json();
+    if(mine!==asked)return;
+    if(!body.product){$('msg').textContent='That barcode is not in Open Food Facts. You can type it in.';return}
+    $('msg').textContent='';fill(fromOff(body.product));
+  }catch(e){if(mine===asked)$('msg').textContent='Lookup failed. Check your connection, or type the food in.'}
+}
+
+// ---- camera ----
+let scanner=null,library=null,scanRun=0;
+function loadLibrary(){
+  return library||(library=new Promise((ok,fail)=>{
+    const s=el('script');
+    s.src='https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js';
+    s.integrity='sha384-c9d8RFSL+u3exBOJ4Yp3HUJXS4znl9f+z66d1y54ig+ea249SpqR+w1wyvXz/lk+';
+    s.crossOrigin='anonymous';s.onload=ok;s.onerror=()=>{library=null;s.remove();fail()};
+    document.head.append(s);
+  }));
+}
+async function stopScan(){
+  scanRun++;
+  const s=scanner;scanner=null;
+  if(s)try{await s.stop();s.clear()}catch(e){}
+}
+async function startScan(){
+  await stopScan();
+  const run=scanRun;
+  $('msg').textContent='Starting the camera…';
+  try{
+    await loadLibrary();
+    if(run!==scanRun)return;
+    const F=Html5QrcodeSupportedFormats,s=new Html5Qrcode('reader',{formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E],verbose:false});
+    await s.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:150}},code=>{if(run===scanRun){stopScan();lookup(code)}});
+    if(run!==scanRun){await s.stop();s.clear();return}
+    scanner=s;$('msg').textContent='Point the camera at the barcode.';
+  }catch(e){if(run===scanRun)$('msg').textContent='The camera could not start. Type the barcode number instead.'}
+}
+function panel(which){
+  $('searchbox').hidden=which!=='search';$('scanbox').hidden=which!=='scan';
+  $('msg').textContent='';$('results').replaceChildren();asked++;
+}
+$('searchbtn').onclick=()=>{stopScan();panel('search');$('q').focus()};
+$('scanbtn').onclick=()=>{panel('scan');startScan()};
+$('searchform').onsubmit=e=>{e.preventDefault();const q=$('q').value.trim();if(q)search(q)};
+$('codeform').onsubmit=e=>{e.preventDefault();stopScan();lookup($('code').value)};
+$('key').onchange=()=>{read();data.key=$('key').value.trim();save()};
+
+$('addwater').onclick=()=>{const n=Number($('water').value);if(n>0){change(dayKey(new Date()),d=>d.water.push(n));$('water').value=''}};
+$('undowater').onclick=()=>change(dayKey(new Date()),d=>d.water.pop());
+$('back').onclick=()=>go('home');
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>go(b.dataset.go));
+document.querySelectorAll('.range').forEach(b=>b.onclick=()=>{range=+b.dataset.n;renderHistory()});
+// Picks up a new date, and entries made in another tab.
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopScan();else{read();render()}});
+window.addEventListener('storage',()=>{read();render()});
+read();$('key').value=data.key;resetForm();show(location.hash.slice(1));render();
+
+const progressStore={
+  get:()=>data,
+  change:fn=>{read();fn(data);save()},
+  days:()=>Object.entries(data.days).filter(([,d])=>d.foods.length).map(([k,d])=>{const o={k};for(const id of ['cal','protein','carbs','fat']){const t=total(d.foods,id);o[id]=t.missing&&!t.sum?null:t.sum}return o})
+};
+// ---- progress page ----
+(()=>{
+  let months=3,view='all',example=false;
+  const LB=0.45359237,R=n=>Math.round(n*10)/10;
+  const card=$('progress');
+  card.innerHTML=`<h2>Progress</h2>
+<div class="two"><button type="button" data-m="3">3 months</button><button type="button" data-m="6">6 months</button></div>
+<div class="two views" style="margin-top:.5rem"><button type="button" data-v="all" style="grid-column:1/-1">All three</button><button type="button" data-v="fat">Body fat %</button><button type="button" data-v="weight">Body weight</button><button type="button" data-v="cal" style="grid-column:1/-1">Weekly calories</button></div>
+<div id="combined"></div>
+<h3>Body reading</h3>
+<div class="two"><button type="button" data-src="scale">Scale</button><button type="button" data-src="omron">Omron</button></div>
+<form id="bodyform" hidden>
+<div class="row"><label for="bdate">Date</label><input id="bdate" type="date" style="width:60%" required></div>
+<div class="row" data-for="scale"><label for="bw">Weight</label><span style="display:flex;gap:.4rem"><input id="bw" type="number" min="0" step="any" inputmode="decimal"><select id="bunit"><option>lb</option><option>kg</option></select></span></div>
+<div class="row" data-for="scale"><label for="bf1">Scale body fat %</label><input id="bf1" type="number" min="0" max="100" step="any" inputmode="decimal"></div>
+<div class="row" data-for="omron" hidden><label for="bf2">Omron body fat %</label><input id="bf2" type="number" min="0" max="100" step="any" inputmode="decimal"></div>
+<button class="wide">Save reading</button>
+</form>
+<div id="bmsg" class="mute" aria-live="polite"></div>
+<div id="charts"></div>
+<details><summary>Saved readings</summary><div id="readings"></div></details>`;
+  const NS='http://www.w3.org/2000/svg';
+  const svg=(tag,a,text)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(text!=null)e.textContent=text;return e};
+  const iso=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-');
+  const time=k=>{const [y,m,d]=k.split('-').map(Number);return Date.UTC(y,m-1,d)};
+  const short=k=>new Date(time(k)).toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'});
+  function graph(title,unit,color,points,first,last){
+    const box=el('div');box.append(el('h3','',title));
+    if(!points.length){box.append(el('div','mute','No data yet.'));return box}
+    const W=320,H=130,L=44,Rt=10,T=10,B=22;
+    let lo=Math.min(...points.map(p=>p[1])),hi=Math.max(...points.map(p=>p[1]));
+    if(lo===hi){lo-=1;hi+=1}
+    const x=k=>L+(time(k)-time(first))/(time(last)-time(first))*(W-L-Rt),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+    const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':title+' graph'});
+    const text=(tx,ty,t,anchor)=>s.append(svg('text',{x:tx,y:ty,'text-anchor':anchor,'font-size':11,fill:'var(--mute)'},t));
+    for(const v of [hi,lo]){s.append(svg('line',{x1:L,x2:W-Rt,y1:y(v),y2:y(v),stroke:'var(--line)'}));text(L-6,y(v)+4,R(v),'end')}
+    text(L,H-6,short(first),'start');text(W-Rt,H-6,short(last),'end');
+    s.append(svg('polyline',{points:points.map(p=>x(p[0])+','+y(p[1])).join(' '),fill:'none',stroke:color,'stroke-width':2}));
+    const read=el('div','mute'),say=p=>read.textContent=`${short(p[0])}: ${R(p[1])} ${unit}`.trim();
+    for(const p of points){
+      s.append(svg('circle',{cx:x(p[0]),cy:y(p[1]),r:4,fill:color}));
+      const hit=svg('circle',{cx:x(p[0]),cy:y(p[1]),r:12,fill:'transparent'});
+      hit.onclick=hit.onpointerenter=()=>say(p);s.append(hit);
+    }
+    say(points[points.length-1]);box.append(s,read);return box;
+  }
+  // One large graph. A single view shows real values; "all" shows percent change from each line's first point.
+  function big(lines,first,last){
+    const box=el('div');
+    const all=view==='all',use=lines.filter(l=>(all||l.id===view));
+    const have=use.filter(l=>l.points.length);
+    if(!have.length){box.append(el('div','mute','No data yet.'));return box}
+    const val=(l,p)=>all?(p[1]/l.points[0][1]-1)*100:p[1];
+    const vals=have.flatMap(l=>l.points.map(p=>val(l,p)));
+    let lo=Math.min(...vals),hi=Math.max(...vals);
+    const pad=(hi-lo)*.15||(all?1:Math.abs(hi)*.02||1);lo-=pad;hi+=pad;
+    const W=340,H=300,L=14,Rt=54,T=18,B=24;
+    const x=k=>L+(time(k)-time(first))/(time(last)-time(first))*(W-L-Rt),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+    const s=svg('svg',{viewBox:`0 0 ${W} ${H}`,width:'100%',role:'img','aria-label':'Progress graph'});
+    const text=(tx,ty,t,anchor,fill)=>s.append(svg('text',{x:tx,y:ty,'text-anchor':anchor,'font-size':12,fill:fill||'var(--mute)'},t));
+    const label=v=>all?(v>0?'+':'')+R(v)+'%':String(R(v));
+    for(const v of [hi,(hi+lo)/2,lo]){s.append(svg('line',{x1:0,x2:W-Rt+6,y1:y(v),y2:y(v),stroke:'var(--line)'}));text(W-Rt+10,y(v)+4,label(v),'start')}
+    text(L,H-6,short(first),'start');text(W-Rt,H-6,short(last),'end');
+    const guide=svg('line',{y1:T,y2:H-B,stroke:'var(--mute)','stroke-dasharray':'6 6',visibility:'hidden'});s.append(guide);
+    const read=el('div','mute'),say=(l,p)=>{
+      guide.setAttribute('x1',x(p[0]));guide.setAttribute('x2',x(p[0]));guide.setAttribute('visibility','visible');
+      read.textContent=`${l.name}, ${l.id==='cal'?'week of ':''}${short(p[0])}: ${R(p[1])} ${l.unit}${all?' ('+label(val(l,p))+')':''}`;
+    };
+    for(const l of have){
+      s.append(svg('polyline',{points:l.points.map(p=>x(p[0])+','+y(val(l,p))).join(' '),fill:'none',stroke:l.color,'stroke-width':2}));
+      l.points.forEach((p,i)=>{
+        const at={cx:x(p[0]),cy:y(val(l,p))};
+        s.append(svg('circle',{...at,r:4.5,fill:'var(--card)',stroke:l.color,'stroke-width':2}));
+        if(!all&&(l.points.length<=6||i===l.points.length-1))text(at.cx,at.cy-10,String(R(p[1])),'middle','var(--ink)');
+        const hit=svg('circle',{...at,r:13,fill:'transparent'});hit.onclick=hit.onpointerenter=()=>say(l,p);s.append(hit);
+      });
+    }
+    if(all){
+      for(const l of use){
+        const r=el('div','row'),n=el('span','',l.name),dot=el('span','dot');dot.style.background=l.color;n.prepend(dot);
+        const p=l.points[l.points.length-1];
+        r.append(n,el('strong','',p?`${R(p[1])} ${l.unit}, ${label(val(l,p))}`:'No data'));box.append(r);
+      }
+      box.append(el('div','mute','Lines show percent change from the first point in this range.'));
+    }
+    box.append(s,read);
+    if(!all){const l=have[0];say(l,l.points[l.points.length-1])}
+    return box;
+  }
+  // Made-up numbers, only to show what the graph looks like. Never saved.
+  function sample(now){
+    const pts=(vals)=>vals.map((v,i)=>[iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()-7*(vals.length-1-i))),v]);
+    return {weight:pts([200,199,197,198,196,194,193,192]),fat:pts([30,29.8,29.5,29.6,29,28.4,28.2,27.9]),cal:pts([2400,2300,2250,2350,2200,2150,2180,2100])};
+  }
+  function draw(){
+    const store=progressStore.get(),unit=store.unit||'lb',now=new Date();
+    card.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===months)));
+    const first=iso(new Date(now.getFullYear(),now.getMonth()-months,now.getDate())),last=iso(now);
+    const within=k=>k>=first&&k<=last;
+    $('bunit').value=unit;
+    const keys=Object.keys(store.body).sort(),shown=keys.filter(within);
+    const weight=b=>b.w==null?null:b.unit===unit?b.w:unit==='kg'?b.w*LB:b.w/LB;
+    const fat=b=>{const v=[b.f1,b.f2].filter(n=>n!=null);return v.length?v.reduce((a,n)=>a+n,0)/v.length:null};
+    const series=fn=>shown.map(k=>[k,fn(store.body[k])]).filter(p=>p[1]!=null);
+    const days=progressStore.days().filter(d=>within(d.k)).sort((a,b)=>a.k.localeCompare(b.k));
+    const eat=id=>days.filter(d=>d[id]!=null).map(d=>[d.k,d[id]]);
+    // Average of the days that have food logged, per week starting Sunday.
+    const weeks={};
+    for(const d of days){if(d.cal==null)continue;const t=new Date(time(d.k)),k=new Date(t-t.getUTCDay()*864e5).toISOString().slice(0,10);(weeks[k]=weeks[k]||[]).push(d.cal)}
+    const real={weight:series(weight),fat:series(fat),cal:Object.keys(weeks).sort().map(k=>[k<first?first:k,weeks[k].reduce((a,v)=>a+v,0)/weeks[k].length])};
+    const from=example?sample(now):real;
+    card.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
+    const graphBox=big([
+      {id:'fat',name:'Body fat',unit:'%',color:'#c2437a',points:from.fat},
+      {id:'weight',name:'Weight',unit:example?'lb':unit,color:'#2a78d6',points:from.weight},
+      {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal}],first,last);
+    const extra=[];
+    if(progressStore.example){
+      const b=el('button','wide',example?'Hide made-up example':'Show made-up example');b.type='button';b.onclick=()=>{example=!example;draw()};
+      extra.push(...(example?[el('div','mute','EXAMPLE: these numbers are made up.')]:[]),b);
+    }
+    $('combined').replaceChildren(...extra,graphBox);
+    $('charts').replaceChildren(
+      graph('Protein','g','#2a78d6',eat('protein'),first,last),
+      graph('Carbs','g','#eda100',eat('carbs'),first,last),
+      graph('Fat','g','#c2437a',eat('fat'),first,last));
+    $('readings').replaceChildren(...(keys.length?[...keys].reverse().map(k=>{
+      const b=store.body[k],r=el('div','row'),x=el('button','','Remove');x.type='button';
+      x.onclick=()=>{progressStore.change(s=>{delete s.body[k]});draw()};
+      r.append(el('span','',[short(k),weight(b)!=null?R(weight(b))+' '+unit:'',fat(b)!=null?R(fat(b))+'% fat':''].filter(Boolean).join(', ')),x);
+      return r;
+    }):[el('div','mute','None yet.')]));
+  }
+  card.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{months=+b.dataset.m;draw()});
+  card.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{view=b.dataset.v;draw()});
+  // Each device shows only its own boxes; readings saved on the same date are combined.
+  function source(name){
+    $('bodyform').hidden=!name;
+    card.querySelectorAll('[data-src]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.src===name)));
+    card.querySelectorAll('[data-for]').forEach(r=>{r.hidden=r.dataset.for!==name;if(r.hidden)r.querySelector('input').value=''});
+    $('bmsg').textContent='';
+  }
+  card.querySelectorAll('[data-src]').forEach(b=>b.onclick=()=>source(b.getAttribute('aria-pressed')==='true'?null:b.dataset.src));
+  source(null);
+  $('bunit').onchange=()=>{progressStore.change(s=>{s.unit=$('bunit').value});draw()};
+  $('bodyform').onsubmit=e=>{
+    e.preventDefault();
+    const val=id=>$(id).value===''?null:Number($(id).value),k=$('bdate').value,w=val('bw'),f1=val('bf1'),f2=val('bf2');
+    if(w==null&&f1==null&&f2==null){$('bmsg').textContent='Enter at least one number.';return}
+    // A second save on the same date keeps the boxes left empty this time.
+    progressStore.change(s=>{const old=s.body[k]||{},b={w:old.w??null,unit:old.unit||$('bunit').value,f1:old.f1??null,f2:old.f2??null};
+      if(w!=null){b.w=w;b.unit=$('bunit').value}if(f1!=null)b.f1=f1;if(f2!=null)b.f2=f2;s.body[k]=b});
+    $('bw').value=$('bf1').value=$('bf2').value='';$('bmsg').textContent='Saved.';draw();
+  };
+  $('bdate').value=iso(new Date());
+  document.querySelector('[data-go="progress"]').addEventListener('click',draw);
+  window.addEventListener('hashchange',draw);
+  draw();
+})();
+</script>
+</body>
+</html>
