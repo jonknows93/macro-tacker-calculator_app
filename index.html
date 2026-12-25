@@ -561,7 +561,7 @@ const progressStore={
 };
 // ---- progress page ----
 (()=>{
-  let months=3,view='all',macro='all',span='w',example=false;
+  let months=3,view='all',macro='all',span='w';
   const LB=0.45359237,R=n=>Math.round(n*10)/10;
   const card=$('progress');
   card.innerHTML=`<h2>Progress graph</h2>
@@ -632,10 +632,12 @@ const progressStore={
     if(!all){const l=have[0];say(l,l.points[l.points.length-1])}
     return box;
   }
-  // Made-up numbers, only to show what the graph looks like. Never saved.
+  // Sample numbers fill a graph page until it has real ones. Never saved.
   function sample(now){
-    const pts=(vals)=>vals.map((v,i)=>[iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()-7*(vals.length-1-i))),v]);
-    return {protein:pts([150,160,155,170,165,175,180,185]),carbs:pts([260,250,240,255,230,220,225,210]),dietfat:pts([80,78,75,82,72,70,73,68]),weight:pts([200,199,197,198,196,194,193,192]),fat:pts([30,29.8,29.5,29.6,29,28.4,28.2,27.9]),cal:pts([2400,2300,2250,2350,2200,2150,2180,2100])};
+    const day=ago=>iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()-ago));
+    const weekly=vals=>vals.map((v,i)=>[day(7*(vals.length-1-i)),v]);
+    const daily=vals=>Array.from({length:92},(_,i)=>[day(91-i),vals[i%vals.length]]);
+    return {protein:daily([150,160,155,170,165,175,180,185]),carbs:daily([260,250,240,255,230,220,225,210]),dietfat:daily([80,78,75,82,72,70,73,68]),weight:weekly([200,199,197,198,196,194,193,192]),fat:weekly([30,29.8,29.5,29.6,29,28.4,28.2,27.9]),cal:weekly([2400,2300,2250,2350,2200,2150,2180,2100])};
   }
   function draw(){
     const store=progressStore.get(),unit=store.unit||'lb',now=new Date();
@@ -653,27 +655,24 @@ const progressStore={
     const weeks={};
     for(const d of days){if(d.cal==null)continue;const t=new Date(time(d.k)),k=new Date(t-t.getUTCDay()*864e5).toISOString().slice(0,10);(weeks[k]=weeks[k]||[]).push(d.cal)}
     const real={protein:eat('protein'),carbs:eat('carbs'),dietfat:eat('fat'),weight:series(weight),fat:series(fat),cal:Object.keys(weeks).sort().map(k=>[k<first?first:k,weeks[k].reduce((a,v)=>a+v,0)/weeks[k].length])};
-    const from=example?sample(now):real;
+    const logged=progressStore.days(),has=ids=>logged.some(d=>ids.some(id=>d[id]!=null));
+    const compSample=!keys.length&&!has(['cal']),macroSample=!has(['protein','carbs','fat']),made=sample(now);
+    const from=compSample?made:real;
     card.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
     const graphBox=big([
       {id:'fat',name:'Body fat',unit:'%',color:'#c2437a',points:from.fat},
-      {id:'weight',name:'Weight',unit:example?'lb':unit,color:'#2a78d6',points:from.weight},
+      {id:'weight',name:'Weight',unit:compSample?'lb':unit,color:'#2a78d6',points:from.weight},
       {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal}],first,last,view,true);
-    const withExample=graphBox=>{
-      if(!progressStore.example)return [graphBox];
-      const b=el('button','wide',example?'Hide made-up example':'Show made-up example');b.type='button';b.onclick=()=>{example=!example;draw()};
-      return [...(example?[el('div','mute','EXAMPLE: these numbers are made up.')]:[]),b,graphBox];
-    };
-    $('combined').replaceChildren(...withExample(graphBox));
+    $('combined').replaceChildren(graphBox);
     page.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===macro)));
     page.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===span)));
     const mFirst=iso(span==='w'?new Date(now.getFullYear(),now.getMonth(),now.getDate()-6):new Date(now.getFullYear(),now.getMonth()-Number(span),now.getDate()));
     const mDays=progressStore.days().filter(d=>d.k>=mFirst&&d.k<=last).sort((a,b)=>a.k.localeCompare(b.k));
-    const mine=id=>example?from[id==='fat'?'dietfat':id].filter(p=>p[0]>=mFirst):mDays.filter(d=>d[id]!=null).map(d=>[d.k,d[id]]);
-    $('macrograph').replaceChildren(...withExample(big([
+    const mine=id=>macroSample?made[id==='fat'?'dietfat':id].filter(p=>p[0]>=mFirst):mDays.filter(d=>d[id]!=null).map(d=>[d.k,d[id]]);
+    $('macrograph').replaceChildren(big([
       {id:'protein',name:'Protein',unit:'g',color:'#2a78d6',points:mine('protein')},
       {id:'carbs',name:'Carbs',unit:'g',color:'#eda100',points:mine('carbs')},
-      {id:'fat',name:'Fat',unit:'g',color:'#c2437a',points:mine('fat')}],mFirst,last,macro,false)));
+      {id:'fat',name:'Fat',unit:'g',color:'#c2437a',points:mine('fat')}],mFirst,last,macro,false));
     $('readings').replaceChildren(...(keys.length?[...keys].reverse().map(k=>{
       const b=store.body[k],r=el('div','row'),x=el('button','','Remove');x.type='button';
       x.onclick=()=>{progressStore.change(s=>{delete s.body[k]});draw()};
