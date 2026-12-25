@@ -57,6 +57,9 @@ main>*{display:none!important}main>#print{display:block!important}}
 <div id="warn" class="note" role="alert"></div>
 
 <section data-tab="home" id="due" hidden></section>
+<nav class="tabs" data-tab="home">
+<button type="button" class="tab" data-go="today">Today</button><button type="button" class="tab" data-go="week">Week</button><button type="button" class="tab" data-go="history">History</button>
+</nav>
 <section data-tab="home">
 <h2>Today's totals</h2>
 <div id="totals"></div>
@@ -64,10 +67,6 @@ main>*{display:none!important}main>#print{display:block!important}}
 
 <button type="button" class="wide tab" data-go="progress" data-tab="home" style="margin:0">Comp progress graphs</button>
 <button type="button" class="wide" id="tomacros" data-tab="home" style="margin:.5rem 0 0">Macros progress graphs</button>
-<nav class="tabs" data-tab="home">
-<button type="button" class="tab" data-go="today">Today</button><button type="button" class="tab" data-go="week">Week</button><button type="button" class="tab" data-go="history">History</button>
-</nav>
-
 <section data-tab="today">
 <h2>Eaten today</h2>
 <div class="side"><div id="list"></div>
