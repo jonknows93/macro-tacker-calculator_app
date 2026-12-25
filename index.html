@@ -371,10 +371,11 @@ function layout(){
   const show=!quick||picked;
   $('amount').closest('.row').hidden=!show;$('basis').hidden=!show;$('fields').hidden=quick;
   $('peek').hidden=!(quick&&picked);
+  $('name').closest('.row').hidden=quick;
   if(!$('peek').hidden){
     $('basis').textContent=$('basis').textContent.replace(' Empty boxes were not in the database.','');
     const times=Number($('amount').value)/(grams?100:1)||0;
-    $('peek').replaceChildren(...[['cal','Calories',''],['protein','Protein',' g'],['carbs','Carbs',' g'],['fat','Fat',' g']].map(([id,label,unit])=>{
+    $('peek').replaceChildren(el('h3','',$('name').value),...[['cal','Calories',''],['protein','Protein',' g'],['carbs','Carbs',' g'],['fat','Fat',' g']].map(([id,label,unit])=>{
       const t=$('f-'+id).value,r=el('div','row');
       r.append(el('span','',label),el('strong','',t===''?'unknown':round(Number(t)*times)+unit));return r;
     }));
