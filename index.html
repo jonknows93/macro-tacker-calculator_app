@@ -42,6 +42,10 @@ button:disabled{opacity:.45;cursor:default}
 details{border-bottom:1px solid var(--line);padding:.5rem 0}
 summary{cursor:pointer;font-weight:700}
 #reader{margin-top:.6rem}
+#print{display:none}
+#print table{font-size:11px;margin-top:.6rem}
+@media print{:root{--bg:#fff!important;--card:#fff!important;--ink:#000!important;--mute:#444!important;--line:#bbb!important}
+main>*{display:none!important}main>#print{display:block!important}}
 </style>
 </head>
 <body>
@@ -52,6 +56,7 @@ summary{cursor:pointer;font-weight:700}
 <div class="mute"><span id="date"></span>. Saved in this browser only.</div>
 <div id="warn" class="note" role="alert"></div>
 
+<section data-tab="home" id="due" hidden></section>
 <section data-tab="home">
 <h2>Today's totals</h2>
 <div id="totals"></div>
@@ -108,7 +113,9 @@ summary{cursor:pointer;font-weight:700}
 <div class="two" style="grid-template-columns:repeat(3,1fr)"><button type="button" class="range" data-n="30" aria-pressed="true">30 days</button><button type="button" class="range" data-n="60" aria-pressed="false">60 days</button><button type="button" class="range" data-n="90" aria-pressed="false">90 days</button></div>
 <button type="button" class="wide range" data-n="0" aria-pressed="false" style="margin-top:.5rem">All history</button>
 <div id="history"></div>
+<div id="records"></div>
 </section>
+<div id="print"></div>
 </main>
 <script>
 const $=i=>document.getElementById(i),KEY='intake-log';
@@ -122,9 +129,9 @@ const dayKey=d=>[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).pa
 const dayDate=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
 const longDate=d=>d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 
-let data={days:{},key:'',body:{},unit:'lb'},tab='home',range=30,openDay=null,more=false;
+let data={days:{},key:'',body:{},unit:'lb',start:'',records:[]},tab='home',range=30,openDay=null,more=false;
 function read(){
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s)data={days:s.days||{},key:s.key||'',body:s.body||{},unit:s.unit||'lb'}}
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s)data={days:s.days||{},key:s.key||'',body:s.body||{},unit:s.unit||'lb',start:s.start||'',records:s.records||[]}}
   catch(e){$('warn').textContent='Saved data could not be read in this browser.'}
 }
 function save(){
@@ -197,10 +204,73 @@ function renderWeek(){
   const d=getDay(openDay);
   $('day').replaceChildren(...meals(d.foods,false),row('Water',waterOf(d)+' oz'));
 }
+// ---- 6 month records ----
+// A record starts at the first entry and is finished 6 months later. Keeping it stores it; deleting removes it.
+const logged=k=>{const d=data.days[k];return !!data.body[k]||!!(d&&(d.foods.length||d.water.length))};
+const allKeys=()=>[...new Set([...Object.keys(data.days),...Object.keys(data.body)])].filter(logged).sort();
+function finished(){
+  const from=allKeys().find(k=>k>=data.start);
+  if(!from)return null;
+  const a=dayDate(from),next=dayKey(new Date(a.getFullYear(),a.getMonth()+6,a.getDate()));
+  if(next>dayKey(new Date()))return null;
+  const n=dayDate(next),to=dayKey(new Date(n.getFullYear(),n.getMonth(),n.getDate()-1));
+  return {from,to,next};
+}
+function printGraph(title,points){
+  if(!points.length)return [];
+  const NS='http://www.w3.org/2000/svg',make=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+  const vals=points.map(p=>p[1]),lo=Math.min(...vals),hi=Math.max(...vals),t=k=>dayDate(k).getTime(),a=t(points[0][0]),b=t(points[points.length-1][0]);
+  const x=k=>b===a?150:6+(t(k)-a)/(b-a)*288,y=v=>hi===lo?35:64-(v-lo)/(hi-lo)*58;
+  const svg=make('svg',{viewBox:'0 0 300 70',width:'100%'});
+  svg.append(make('polyline',{points:points.map(p=>x(p[0])+','+y(p[1])).join(' '),fill:'none',stroke:'#000','stroke-width':1}));
+  points.forEach(p=>svg.append(make('circle',{cx:x(p[0]),cy:y(p[1]),r:1.6,fill:'#000'})));
+  return [el('h3','',`${title}: low ${round(lo)}, high ${round(hi)}`),svg];
+}
+function printRecord({from,to}){
+  const keys=allKeys().filter(k=>k>=from&&k<=to),unit=data.unit||'lb',LB=0.45359237;
+  const rows=keys.map(k=>{
+    const d=getDay(k),b=data.body[k],has=d.foods.length,sum=id=>has?round(total(d.foods,id).sum):null;
+    const fats=b?[b.f1,b.f2].filter(v=>v!=null):[];
+    return {k,cal:sum('cal'),protein:sum('protein'),carbs:sum('carbs'),fat:sum('fat'),water:d.water.length?waterOf(d):null,
+      weight:b&&b.w!=null?round(b.unit===unit?b.w:unit==='kg'?b.w*LB:b.w/LB):null,
+      bf:fats.length?round(fats.reduce((a,v)=>a+v,0)/fats.length):null};
+  });
+  const cols=[['cal','Calories'],['protein','Protein g'],['carbs','Carbs g'],['fat','Fat g'],['water','Water oz'],['weight','Weight '+unit],['bf','Body fat %']];
+  const table=el('table'),head=el('tr');
+  ['Date',...cols.map(c=>c[1])].forEach(h=>head.append(el('th','',h)));
+  table.append(head,...rows.map(r=>{const tr=el('tr');tr.append(el('td','',r.k),...cols.map(([id])=>el('td','',r[id]==null?'-':String(r[id]))));return tr}));
+  const graphs=[['weight','Weight '+unit],['bf','Body fat %'],['cal','Calories'],['protein','Protein g'],['carbs','Carbs g'],['fat','Fat g']]
+    .flatMap(([id,t])=>printGraph(t,rows.filter(r=>r[id]!=null).map(r=>[r.k,r[id]])));
+  $('print').replaceChildren(el('h2','',`Record: ${longDate(dayDate(from))} to ${longDate(dayDate(to))}`),...graphs,table);
+  window.print();
+}
+let sure=false;
+const button=(text,fn)=>{const b=el('button','wide',text);b.type='button';b.onclick=fn;return b};
+function renderRecords(){
+  const r=finished(),box=$('due');
+  box.hidden=!r||tab!=='home';
+  if(!r)box.removeAttribute('data-tab');else box.dataset.tab='home';
+  if(r){
+    const close=remove=>{
+      read();
+      if(remove)allKeys().filter(k=>k>=r.from&&k<=r.to).forEach(k=>{delete data.days[k];delete data.body[k]});
+      else data.records.push({from:r.from,to:r.to});
+      data.start=r.next;sure=false;save();render();
+    };
+    box.replaceChildren(el('h2','','Your 6 month record is complete'),
+      el('div','note',`${longDate(dayDate(r.from))} to ${longDate(dayDate(r.to))}. Print it first if you want a copy.`),
+      button('Print record',()=>printRecord(r)),
+      button('Keep it stored',()=>close(false)),
+      button(sure?'Tap again to delete for good':'Delete it',()=>{if(!sure){sure=true;renderRecords();return}close(true)}),
+      el('div','mute note','Deleting removes its food, water and body readings. This cannot be undone.'));
+  }else box.replaceChildren();
+  $('records').replaceChildren(...(data.records.length?[el('h3','','Stored records'),...data.records.map(x=>button(`Print ${longDate(dayDate(x.from))} to ${longDate(dayDate(x.to))}`,()=>printRecord(x)))]:[]));
+}
 function renderHistory(){
+  renderRecords();
   document.querySelectorAll('.range').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.n===range)));
   const now=new Date(),first=dayKey(range?new Date(now.getFullYear(),now.getMonth(),now.getDate()-(range-1)):new Date(now.getFullYear(),now.getMonth()-6,now.getDate()));
-  const keys=Object.keys(data.days).filter(k=>(data.days[k].foods.length||data.days[k].water.length)&&k>=first).sort().reverse();
+  const keys=Object.keys(data.days).filter(k=>(data.days[k].foods.length||data.days[k].water.length)&&k>=first&&k>=data.start).sort().reverse();
   const opened=new Set([...$('history').querySelectorAll('details[open]')].map(x=>x.dataset.k));
   if(!keys.length){$('history').replaceChildren(el('div','mute note','Nothing logged yet.'));return}
   $('history').replaceChildren(...keys.map(k=>{
