@@ -46,6 +46,7 @@ summary{cursor:pointer;font-weight:700}
 </head>
 <body>
 <main>
+<button type="button" class="wide" id="back" style="margin:0 0 1rem" hidden>← Back</button>
 <blockquote style="margin:.5rem 0;font-style:italic">No citizen has any right to be an amateur in physical training. It is a disgrace to grow old through sheer carelessness before seeing what you could become by developing your bodily strength and beauty to their highest limit.<cite class="mute" style="display:block;margin-top:.3rem">— Socrates in Xenophon’s Memorabilia, paraphrased from E. C. Marchant’s 1923 translation</cite></blockquote>
 <h1>Daily Intake Log</h1>
 <div class="mute"><span id="date"></span>. Saved in this browser only.</div>
@@ -54,6 +55,18 @@ summary{cursor:pointer;font-weight:700}
 <section data-tab="home">
 <h2>Today's totals</h2>
 <div id="totals"></div>
+</section>
+
+<button type="button" class="wide tab" data-go="progress" data-tab="home" style="margin:0">Comp progress graphs</button>
+<button type="button" class="wide" id="tomacros" data-tab="home" style="margin:.5rem 0 0">Macros progress graphs</button>
+<nav class="tabs" data-tab="home">
+<button type="button" class="tab" data-go="today">Today</button><button type="button" class="tab" data-go="week">Week</button><button type="button" class="tab" data-go="history">History</button>
+</nav>
+
+<section data-tab="today">
+<h2>Eaten today</h2>
+<div class="side"><div id="list"></div>
+<div class="water"><h3 style="margin-top:0">Water</h3><div><strong id="wtotal" style="display:inline">0</strong> oz</div><input id="water" type="number" min="0" step="any" inputmode="decimal" aria-label="Water in ounces" placeholder="oz"><button type="button" id="addwater">Add water</button><button type="button" id="undowater">Undo</button></div></div>
 </section>
 
 <section data-tab="today" hidden>
@@ -71,27 +84,14 @@ summary{cursor:pointer;font-weight:700}
 <div id="results"></div>
 <button type="button" class="wide" id="type" aria-expanded="false">Type in your own food</button>
 <form id="form" hidden>
+<button class="wide">Add to today</button>
 <div class="row"><label for="meal">Meal</label><select id="meal" style="width:60%"><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select></div>
 <div class="row"><label for="snack">Snack/Time</label><select id="snack" style="width:60%"><option value="">No snacks</option><option>B4 breakfast snack</option><option>After breakfast snack</option><option>After lunch snack</option><option>After dinner snack</option></select></div>
 <div class="row"><label for="name">Food name</label><input id="name" style="width:60%;text-align:left"></div>
 <div class="row"><label for="amount" id="amountlabel">Servings eaten</label><input id="amount" type="number" min="0" step="any" inputmode="decimal" value="1" required></div>
 <p class="mute" id="basis"></p>
 <div id="fields"></div>
-<button class="wide">Add to today</button>
 </form>
-</section>
-
-<button type="button" class="wide tab" data-go="progress" data-tab="home" style="margin:0">Comp progress graphs</button>
-<button type="button" class="wide" id="tomacros" data-tab="home" style="margin:.5rem 0 0">Macros progress graphs</button>
-<nav class="tabs" data-tab="home">
-<button type="button" class="tab" data-go="today">Today</button><button type="button" class="tab" data-go="week">Week</button><button type="button" class="tab" data-go="history">History</button>
-</nav>
-
-<button type="button" class="wide" id="back" style="margin:0 0 1rem" hidden>← Back</button>
-<section data-tab="today">
-<h2>Eaten today</h2>
-<div class="side"><div id="list"></div>
-<div class="water"><h3 style="margin-top:0">Water</h3><div><strong id="wtotal" style="display:inline">0</strong> oz</div><input id="water" type="number" min="0" step="any" inputmode="decimal" aria-label="Water in ounces" placeholder="oz"><button type="button" id="addwater">Add water</button><button type="button" id="undowater">Undo</button></div></div>
 </section>
 
 <section data-tab="progress" id="progress" hidden></section>
