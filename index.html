@@ -90,8 +90,8 @@ main>*{display:none!important}main>#print{display:block!important}}
 <div id="msg" class="mute note" aria-live="polite"></div>
 <div id="results"></div>
 <form id="form">
+<div class="mute note">Leaving it blank counts as a skipped meal.</div>
 <button class="wide">Add to today</button>
-<div id="skipnote" class="mute note" hidden>Tapping "Add to today" without picking a food logs a skipped meal.</div>
 <div class="row"><label for="meal">Meal</label><select id="meal" style="width:60%"><option>Breakfast</option><option>Lunch</option><option>Dinner</option></select></div>
 <div class="row"><label for="snack">Snack/Time</label><select id="snack" style="width:60%"><option value="">No snacks</option><option>B4 breakfast snack</option><option>After breakfast snack</option><option>After lunch snack</option><option>After dinner snack</option></select></div>
 <div class="row"><label for="name">Food name</label><input id="name" style="width:60%;text-align:left"></div>
@@ -372,7 +372,6 @@ function layout(){
   const show=!quick||picked;
   $('amount').closest('.row').hidden=!show;$('basis').hidden=!show;$('fields').hidden=quick;
   $('peek').hidden=!(quick&&picked);
-  $('skipnote').hidden=!quick||picked;
   $('name').closest('.row').hidden=quick;
   if(!$('peek').hidden){
     $('basis').textContent=$('basis').textContent.replace(' Empty boxes were not in the database.','');
@@ -413,7 +412,7 @@ $('form').onsubmit=e=>{
   if(!(amount>0)){$('basis').textContent='Enter how much you ate.';$('amount').focus();return}
   const v={};
   ITEMS.forEach(([id])=>{const t=$('f-'+id).value;v[id]=t===''?null:Math.max(0,Number(t))});
-  const food={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),m:$('snack').value||$('meal').value,n:quick&&!picked?'Skipped meal':$('name').value.trim()||'Food',s:grams?amount/100:amount,grams,v};
+  const food={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),m:$('snack').value||$('meal').value,n:(quick?!picked:[...$('fields').querySelectorAll('input')].every(x=>x.value==='')&&!$('name').value.trim())?'Skipped meal':$('name').value.trim()||'Food',s:grams?amount/100:amount,grams,v};
   change(dayKey(new Date()),d=>d.foods.push(food));
   resetForm();$('results').replaceChildren();$('msg').textContent='';go('today');
 };
