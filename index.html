@@ -663,13 +663,14 @@ const progressStore={
       {id:'fat',name:'Body fat',unit:'%',color:'#c2437a',points:from.fat},
       {id:'weight',name:'Weight',unit:compSample?'lb':unit,color:'#2a78d6',points:from.weight},
       {id:'cal',name:'Weekly calories',unit:'calories',color:'#eda100',points:from.cal}],first,last,view,true);
-    $('combined').replaceChildren(graphBox);
+    const warn=on=>on?[Object.assign(el('div','note','This is only an example. It will change once you start logging.'),{style:'border:2px solid #eda100;border-radius:8px;padding:.6rem'})]:[];
+    $('combined').replaceChildren(...warn(compSample),graphBox);
     page.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===macro)));
     page.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===span)));
     const mFirst=iso(span==='w'?new Date(now.getFullYear(),now.getMonth(),now.getDate()-6):new Date(now.getFullYear(),now.getMonth()-Number(span),now.getDate()));
     const mDays=progressStore.days().filter(d=>d.k>=mFirst&&d.k<=last).sort((a,b)=>a.k.localeCompare(b.k));
     const mine=id=>macroSample?made[id==='fat'?'dietfat':id].filter(p=>p[0]>=mFirst):mDays.filter(d=>d[id]!=null).map(d=>[d.k,d[id]]);
-    $('macrograph').replaceChildren(big([
+    $('macrograph').replaceChildren(...warn(macroSample),big([
       {id:'protein',name:'Protein',unit:'g',color:'#2a78d6',points:mine('protein')},
       {id:'carbs',name:'Carbs',unit:'g',color:'#eda100',points:mine('carbs')},
       {id:'fat',name:'Fat',unit:'g',color:'#c2437a',points:mine('fat')}],mFirst,last,macro,false));
