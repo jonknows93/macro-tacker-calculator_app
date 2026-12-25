@@ -450,7 +450,7 @@ const progressStore={
   // Made-up numbers, only to show what the graph looks like. Never saved.
   function sample(now){
     const pts=(vals)=>vals.map((v,i)=>[iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()-7*(vals.length-1-i))),v]);
-    return {protein:pts([150,160,155,170,165,175,180,185]),carbs:pts([260,250,240,255,230,220,225,210]),fat:pts([80,78,75,82,72,70,73,68]),weight:pts([200,199,197,198,196,194,193,192]),fat:pts([30,29.8,29.5,29.6,29,28.4,28.2,27.9]),cal:pts([2400,2300,2250,2350,2200,2150,2180,2100])};
+    return {protein:pts([150,160,155,170,165,175,180,185]),carbs:pts([260,250,240,255,230,220,225,210]),dietfat:pts([80,78,75,82,72,70,73,68]),weight:pts([200,199,197,198,196,194,193,192]),fat:pts([30,29.8,29.5,29.6,29,28.4,28.2,27.9]),cal:pts([2400,2300,2250,2350,2200,2150,2180,2100])};
   }
   function draw(){
     const store=progressStore.get(),unit=store.unit||'lb',now=new Date();
@@ -467,7 +467,7 @@ const progressStore={
     // Average of the days that have food logged, per week starting Sunday.
     const weeks={};
     for(const d of days){if(d.cal==null)continue;const t=new Date(time(d.k)),k=new Date(t-t.getUTCDay()*864e5).toISOString().slice(0,10);(weeks[k]=weeks[k]||[]).push(d.cal)}
-    const real={protein:eat('protein'),carbs:eat('carbs'),fat:eat('fat'),weight:series(weight),fat:series(fat),cal:Object.keys(weeks).sort().map(k=>[k<first?first:k,weeks[k].reduce((a,v)=>a+v,0)/weeks[k].length])};
+    const real={protein:eat('protein'),carbs:eat('carbs'),dietfat:eat('fat'),weight:series(weight),fat:series(fat),cal:Object.keys(weeks).sort().map(k=>[k<first?first:k,weeks[k].reduce((a,v)=>a+v,0)/weeks[k].length])};
     const from=example?sample(now):real;
     card.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===view)));
     const graphBox=big([
@@ -484,7 +484,7 @@ const progressStore={
     page.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.s===span)));
     const mFirst=iso(span==='w'?new Date(now.getFullYear(),now.getMonth(),now.getDate()-6):new Date(now.getFullYear(),now.getMonth()-Number(span),now.getDate()));
     const mDays=progressStore.days().filter(d=>d.k>=mFirst&&d.k<=last).sort((a,b)=>a.k.localeCompare(b.k));
-    const mine=id=>example?from[id].filter(p=>p[0]>=mFirst):mDays.filter(d=>d[id]!=null).map(d=>[d.k,d[id]]);
+    const mine=id=>example?from[id==='fat'?'dietfat':id].filter(p=>p[0]>=mFirst):mDays.filter(d=>d[id]!=null).map(d=>[d.k,d[id]]);
     $('macrograph').replaceChildren(...withExample(big([
       {id:'protein',name:'Protein',unit:'g',color:'#2a78d6',points:mine('protein')},
       {id:'carbs',name:'Carbs',unit:'g',color:'#eda100',points:mine('carbs')},
