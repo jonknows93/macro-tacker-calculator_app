@@ -161,7 +161,7 @@ const missingNote=foods=>ITEMS.some(i=>total(foods,i[0]).missing)?[el('div','mut
 
 function foodRow(f,removable,k){
   const r=el('div','row');
-  r.append(el('span','',f.grams?`${f.n}, ${round(f.s*100)} g`:`${f.n} × ${f.s}`));
+  r.append(el('span','',f.n==='Skipped meal'?f.n:f.grams?`${f.n}, ${round(f.s*100)} g`:`${f.n} × ${f.s}`));
   if(removable){const b=el('button','','Remove');b.type='button';b.onclick=()=>change(k,d=>{d.foods=d.foods.filter(x=>x.id!==f.id)});r.append(b)}
   return r;
 }
@@ -411,7 +411,7 @@ $('form').onsubmit=e=>{
   if(!(amount>0)){$('basis').textContent='Enter how much you ate.';$('amount').focus();return}
   const v={};
   ITEMS.forEach(([id])=>{const t=$('f-'+id).value;v[id]=t===''?null:Math.max(0,Number(t))});
-  const food={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),m:$('snack').value||$('meal').value,n:$('name').value.trim()||'Food',s:grams?amount/100:amount,grams,v};
+  const food={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),m:$('snack').value||$('meal').value,n:quick&&!picked?'Skipped meal':$('name').value.trim()||'Food',s:grams?amount/100:amount,grams,v};
   change(dayKey(new Date()),d=>d.foods.push(food));
   resetForm();$('results').replaceChildren();$('msg').textContent='';go('today');
 };
